@@ -2698,42 +2698,22 @@
       if (!isCloudReady || !navigator.onLine) return;
       try {
         await window.saveData();
-        const cleanPres = (typeof __teimosoSanitizeFirestore === 'function') ? __teimosoSanitizeFirestore(window.presences || {}) : (window.presences || {});
+        const cleanPres = (typeof window.__teimosoSanitizeFirestore === 'function') ? window.__teimosoSanitizeFirestore(window.presences || {}) : (window.presences || {});
         await updateDoc(dbDocRef, { presences: cleanPres, updatedAt: new Date().toISOString() });
       } catch (errSwp) {
         console.error('[Virada/Backup] Erro em saveDataWithPresences:', errSwp);
         if (typeof window.showToast === 'function') window.showToast('Erro ao salvar presenças na nuvem (' + (errSwp?.code || 'conexão') + ').', 'error');
       }
     };
-    function __teimosoSanitizeFirestore(obj) {
+    
+    
+    
+    
+    window.__teimosoSanitizeFirestore = function(obj) {
       try {
         return JSON.parse(JSON.stringify(obj, function(k, v) { return (v === undefined || (typeof v === 'number' && !isFinite(v))) ? null : v; }));
       } catch (e) { return obj || {}; }
-    }
-    window.__teimosoHydrateExternalArchive = async function(yearStr) {
-      try {
-        const yr = String(yearStr || '');
-        if (!yr || typeof db === 'undefined') return;
-        const maps = [window.seasonArchives, window.archivedSeasons, window.historicalSeasons].filter(function(m) { return m && typeof m === 'object'; });
-        const needsFetch = maps.some(function(m) { return m[yr] && m[yr].__externalArchive; });
-        if (!needsFetch) return;
-        const extRef = doc(db, 'teimoso_config', 'historico_' + yr);
-        const extSnap = await getDoc(extRef);
-        if (extSnap && extSnap.exists()) {
-          const extData = extSnap.data() || {};
-          maps.forEach(function(m) { if (m[yr] && m[yr].__externalArchive) m[yr] = extData; });
-          if (typeof window.applySeasonYearData === 'function') window.applySeasonYearData(yr);
-          if (typeof window.renderAthletesList === 'function') window.renderAthletesList();
-          if (typeof window.renderFinancial === 'function') window.renderFinancial();
-          if (typeof window.renderReports === 'function') window.renderReports();
-        }
-      } catch (errExt) { console.warn('[Historico Externo] Falha ao carregar ano ' + yearStr + ':', errExt); }
     };
-    function __teimosoSanitizeFirestore(obj) {
-      try {
-        return JSON.parse(JSON.stringify(obj, function(k, v) { return (v === undefined || (typeof v === 'number' && !isFinite(v))) ? null : v; }));
-      } catch (e) { return obj || {}; }
-    }
     window.__teimosoHydrateExternalArchive = async function(yearStr) {
       try {
         const yr = String(yearStr || '');
@@ -2760,7 +2740,7 @@
         return;
       }
       const safeOptions = Object.assign({}, options || {}, { merge: true });
-      const safeData = __teimosoSanitizeFirestore(Object.assign({}, data || {}));
+      const safeData = window.__teimosoSanitizeFirestore(Object.assign({}, data || {}));
       if (safeData.presences && typeof safeData.presences === 'object') {
         const dKeys = Object.keys(safeData.presences);
         const isSingleAthletePatch = Boolean(
@@ -2783,7 +2763,7 @@
                 const yrObj = safeData[archKey][yrKey];
                 if (yrObj && !yrObj.__externalArchive) {
                   const extRef = doc(db, 'teimoso_config', 'historico_' + yrKey);
-                  await setDoc(extRef, __teimosoSanitizeFirestore(yrObj), { merge: true });
+                  await setDoc(extRef, window.__teimosoSanitizeFirestore(yrObj), { merge: true });
                   safeData[archKey][yrKey] = { __externalArchive: true, year: yrKey, savedAt: new Date().toISOString() };
                 }
               }
@@ -6849,7 +6829,7 @@
           : Object.values(window.absenceFines[athleteId] || {});
         let finesText = '';
         athleteFines.forEach(fine => {
-          if (fine && !fine.paid && fine.date >= (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? '2026-11-01' : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01')) {
+          if (fine && !fine.paid && fine.date >= (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? '2026-11-01' : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01')) {
             const fineDate = new Date(fine.date + 'T00:00:00');
             let daysPassed = Math.floor((now - fineDate) / (1000 * 60 * 60 * 24));
             if (daysPassed < 0 || isNaN(daysPassed)) daysPassed = 0;
@@ -7041,7 +7021,7 @@
   </script>
 
 
-<!-- TEIMOSO_UNIFIED_CLEAN_V6_START -->
+<!-- TEIMOSO_UNIFIED_CLEAN_V7_START -->
 <style>
   body.teimoso-logged-in #tabBtn-roulette,
   body.teimoso-logged-in #tabBtn-financial { display: flex !important; visibility: visible !important; }
@@ -7090,16 +7070,13 @@
   .teimoso-festive-bulb { width: 13px; height: 13px; border-radius: 9999px; box-shadow: 0 0 14px currentColor, 0 0 26px currentColor; }
   .teimoso-festive-bulb.blink-a { animation: teimosoBulbBlinkA 1.1s ease-in-out infinite; }
   .teimoso-festive-bulb.blink-b { animation: teimosoBulbBlinkB 1.1s ease-in-out infinite; }
-  /* Painel dos 2 últimos vencedores: visível exclusivamente no Modo TV (Tela Cheia) */
   #stageTvRecentWinners { display: none; }
   #partyRouletteStage.teimoso-stage-fullscreen #stageTvRecentWinners,
   #partyRouletteStage:fullscreen #stageTvRecentWinners,
   #partyRouletteStage:-webkit-full-screen #stageTvRecentWinners { display: flex !important; }
-  /* Tambor maior e mais vistoso no Modo TV */
   #partyRouletteStage.teimoso-stage-fullscreen #stageDrumShell,
   #partyRouletteStage:fullscreen #stageDrumShell,
   #partyRouletteStage:-webkit-full-screen #stageDrumShell { max-width: 56rem !important; }
-  /* Foto do atleta vinculado ao sorteado: grande e em destaque no Modo TV */
   #stageWinnerPhotoBox { width: 84px; height: 84px; transition: width .3s ease, height .3s ease, box-shadow .3s ease; }
   @media (min-width: 640px) { #stageWinnerPhotoBox { width: 98px; height: 98px; } }
   #partyRouletteStage.teimoso-stage-fullscreen #stageWinnerPhotoBox,
@@ -7844,7 +7821,6 @@ try {
     var actYr = getActiveSeasonYearNum();
     if (document.body) document.body.classList.toggle('teimoso-archive-readonly', isHist);
 
-    /* Faixa fixa de aviso do Modo Histórico no topo do conteúdo principal */
     var mainEl = document.querySelector('main');
     var banner = document.getElementById('teimosoArchiveBanner');
     if (isHist && window.currentUser && mainEl) {
@@ -7861,7 +7837,6 @@ try {
       banner.classList.add('hidden');
     }
 
-    /* Re-renderiza Termômetro e Financeiro quando o ano selecionado muda */
     var keyNow = String(selYr) + '|' + (isHist ? 'H' : 'A');
     if (keyNow !== lastRenderedSeasonKey) {
       lastRenderedSeasonKey = keyNow;
@@ -7994,7 +7969,6 @@ try {
       }).join('');
       dLEl.scrollTop = 0;
     }
-    /* Atualiza o painel dos 2 últimos vencedores exibido no Modo TV (Tela Cheia) */
     var tvGrid = document.getElementById('stageTvRecentWinnersGrid');
     if (tvGrid) {
       var lastTwo = drawn.map(function(w, i) { return { w: w, n: i + 1 }; }).slice(-2).reverse();
@@ -8069,7 +8043,6 @@ try {
       tr.innerHTML = items.map(function(it, idx) { return '<div style="height:' + h + 'px" class="flex flex-col items-center justify-center w-full px-4 shrink-0"><span class="' + (idx === items.length - 1 ? 'text-emerald-600' : 'text-slate-700') + ' font-black text-xl sm:text-3xl uppercase truncate max-w-full">' + escHtml(it.name) + '</span><span class="text-[11px] font-bold text-slate-400 uppercase mt-0.5">' + escHtml(it.relation) + ' de ' + escHtml(it.athleteName) + '</span></div>'; }).join('');
       void tr.offsetHeight; tr.style.transition = 'transform 3.4s cubic-bezier(0.08, 0.88, 0.14, 1)'; tr.style.transform = 'translateY(-' + ((items.length - 1) * h) + 'px)';
     }
-    /* Ticks sonoros desacelerando durante o giro */
     var tickSchedule = [80,160,245,335,430,530,640,760,890,1040,1210,1400,1620,1880,2180,2540,2950];
     tickSchedule.forEach(function(ms, idx) { setTimeout(function() { if (localSpinLock) playRouletteTick(640 + (idx % 3) * 90); }, ms); });
     setTimeout(function() {
@@ -8089,7 +8062,6 @@ try {
       renderPartyUnified();
     }, 3550);
   }
-  /* Atalho Barra de Espaço para o apresentador girar a roleta rapidamente */
   document.addEventListener('keydown', function(ev) {
     if (ev.code !== 'Space' || !window.isAdmin || localSpinLock) return;
     var tag = ev.target && ev.target.tagName ? ev.target.tagName.toUpperCase() : '';
@@ -8285,6 +8257,6 @@ try {
   }, 200);
 })();
 </script>
-<!-- TEIMOSO_UNIFIED_CLEAN_V6_END -->
+<!-- TEIMOSO_UNIFIED_CLEAN_V7_END -->
 </body>
 </html>
