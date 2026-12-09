@@ -2709,6 +2709,8 @@
     
     
     
+    
+    
     window.__teimosoSanitizeFirestore = function(obj) {
       try {
         return JSON.parse(JSON.stringify(obj, function(k, v) { return (v === undefined || (typeof v === 'number' && !isFinite(v))) ? null : v; }));
@@ -6829,7 +6831,7 @@
           : Object.values(window.absenceFines[athleteId] || {});
         let finesText = '';
         athleteFines.forEach(fine => {
-          if (fine && !fine.paid && fine.date >= (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? '2026-11-01' : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01')) {
+          if (fine && !fine.paid && fine.date >= (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? '2026-11-01' : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01')) {
             const fineDate = new Date(fine.date + 'T00:00:00');
             let daysPassed = Math.floor((now - fineDate) / (1000 * 60 * 60 * 24));
             if (daysPassed < 0 || isNaN(daysPassed)) daysPassed = 0;
@@ -7138,6 +7140,19 @@ try {
     const r = snap.data() || {};
     window.partyRaffleState = { enabled: Boolean(r.enabled), spinning: Boolean(r.spinning), currentPrize: r.currentPrize || '', currentWinner: r.currentWinner || null, drawn: Array.isArray(r.drawn) ? r.drawn : [], updatedAt: r.updatedAt || '' };
     if (typeof window.__teimosoOnRemotePartyUpdate === 'function') window.__teimosoOnRemotePartyUpdate(window.partyRaffleState);
+  }, function() {});
+  const __cRef = __tDoc(__pDb, "teimoso_config", "controle_caixa");
+  window.__teimosoSaveCaixaLive = async function(st) {
+    try {
+      const clean = JSON.parse(JSON.stringify(st || {}, function(k, v) { return (v === undefined || (typeof v === 'number' && !isFinite(v))) ? null : v; }));
+      clean.updatedAt = new Date().toISOString();
+      await __tSetDoc(__cRef, clean, { merge: true });
+    } catch (e) { console.warn('Caixa sync:', e); }
+  };
+  __tOnSnap(__cRef, function(snap) {
+    if (!snap || !snap.exists()) return;
+    window.teimosoCaixaState = snap.data() || {};
+    if (typeof window.__teimosoOnRemoteCaixaUpdate === 'function') window.__teimosoOnRemoteCaixaUpdate(window.teimosoCaixaState);
   }, function() {});
 } catch (e) {}
 </script>
@@ -7577,10 +7592,646 @@ try {
   }
   window.__teimosoPostRenderFinancial = function(isReg) {
     var finSec = document.getElementById('tab-financial'); if (!finSec) return;
+    ensureFinancialSubNav(finSec);
     ensureFinancialSearchBar(finSec);
     if (isReg) { lockFinancialDom(finSec); reorderFinancialCards(finSec); }
     else { finSec.classList.remove('teimoso-fin-readonly'); }
     applyFinancialSearchFilter();
+    applyFinancialSubTabVisibility();
+  };
+
+  /* 2.4. CONTROLE DE CAIXA, CONTAS A PAGAR, PLANO DE CONTAS (2 NÍVEIS) E RELATÓRIO GERENCIAL */
+  var activeFinSubTab = 'mensalidades';
+  var caixaFilterMonth = 'all';
+  var caixaFilterType = 'all';
+  var caixaSearchText = '';
+  var payableFilterStatus = 'PENDENTE';
+  var DEFAULT_CHART_OF_ACCOUNTS = [
+    { code: '01', name: 'Despesas com Futebol', kind: 'DESPESA', active: true, budget: 0, subgroups: [
+      { code: '01.001', name: 'Aluguel de campo', examples: 'Aluguel semanal do campo', active: true },
+      { code: '01.002', name: 'Arbitragem', examples: 'Pagamento de juiz para torneios', active: true },
+      { code: '01.003', name: 'Goleiros', examples: 'Pagamento de goleiro', active: true },
+      { code: '01.004', name: 'Bolas e acessórios', examples: 'Compra de bolas, bomba e cola', active: true },
+      { code: '01.005', name: 'Equipamentos esportivos', examples: 'Materiais utilizados nas partidas', active: true },
+      { code: '01.006', name: 'Manutenção esportiva', examples: 'Reparo e conservação de materiais', active: true },
+      { code: '01.007', name: 'Outros gastos com futebol', examples: 'Despesas relacionadas às atividades esportivas', active: true }
+    ] },
+    { code: '02', name: 'Despesas com Churrasco e Alimentação', kind: 'DESPESA', active: true, budget: 0, subgroups: [
+      { code: '02.001', name: 'Kits de churrasco', examples: 'Compra de kits semanais', active: true },
+      { code: '02.002', name: 'Carnes bovinas', examples: 'Carne de boi', active: true },
+      { code: '02.003', name: 'Carnes suínas', examples: 'Carne de porco', active: true },
+      { code: '02.004', name: 'Aves', examples: 'Frango', active: true },
+      { code: '02.005', name: 'Linguiças e embutidos', examples: 'Linguiças e derivados', active: true },
+      { code: '02.006', name: 'Carvão', examples: 'Sacos de carvão', active: true },
+      { code: '02.007', name: 'Alimentos e refeições', examples: 'Comida, peixada, caldos e refeições', active: true },
+      { code: '02.008', name: 'Acompanhamentos', examples: 'Outros alimentos e complementos', active: true },
+      { code: '02.009', name: 'Descartáveis e utensílios', examples: 'Pratos, copos, papel e materiais descartáveis', active: true },
+      { code: '02.010', name: 'Serviços de churrasqueiro', examples: 'Mão de obra de churrasqueiros', active: true }
+    ] },
+    { code: '03', name: 'Despesas com Bebidas', kind: 'DESPESA', active: true, budget: 0, subgroups: [
+      { code: '03.001', name: 'Cervejas e chopp', examples: 'Barris de chopp e cervejas', active: true },
+      { code: '03.002', name: 'Refrigerantes', examples: 'Refrigerantes em geral', active: true },
+      { code: '03.003', name: 'Água', examples: 'Água mineral', active: true },
+      { code: '03.004', name: 'Sucos', examples: 'Sucos e polpas', active: true },
+      { code: '03.005', name: 'Gelo', examples: 'Gelo para bebidas', active: true },
+      { code: '03.006', name: 'Ingredientes para drinks', examples: 'Frutas, hortelã, leite condensado e outros ingredientes', active: true },
+      { code: '03.007', name: 'Outras bebidas', examples: 'Bebidas não classificadas anteriormente', active: true }
+    ] },
+    { code: '04', name: 'Despesas com Eventos e Festividades', kind: 'DESPESA', active: true, budget: 0, subgroups: [
+      { code: '04.001', name: 'Aluguel de espaço', examples: 'AABB e outros espaços', active: true },
+      { code: '04.002', name: 'Aluguel de tendas', examples: 'Tendas para eventos', active: true },
+      { code: '04.003', name: 'Aluguel de mesas e cadeiras', examples: 'Estrutura para convidados', active: true },
+      { code: '04.004', name: 'Aluguel de equipamentos', examples: 'Fruteiras e outros equipamentos', active: true },
+      { code: '04.005', name: 'Bandas e atrações musicais', examples: 'Bandas, pagode e sertanejo', active: true },
+      { code: '04.006', name: 'Som e iluminação', examples: 'Sonorização de eventos', active: true },
+      { code: '04.007', name: 'Serviços de garçons', examples: 'Mão de obra de atendimento', active: true },
+      { code: '04.008', name: 'Segurança', examples: 'Serviços de segurança', active: true },
+      { code: '04.009', name: 'Limpeza e organização', examples: 'Limpeza e arrumação do espaço', active: true },
+      { code: '04.010', name: 'Decoração e ornamentação', examples: 'Materiais decorativos', active: true },
+      { code: '04.011', name: 'Recreação e brinquedos', examples: 'Brinquedos e entretenimento', active: true },
+      { code: '04.012', name: 'Serviços de apoio', examples: 'Apoio operacional e bar', active: true },
+      { code: '04.013', name: 'Outros gastos com eventos', examples: 'Despesas diversas de festividades', active: true }
+    ] },
+    { code: '05', name: 'Despesas com Uniformes e Identificação', kind: 'DESPESA', active: true, budget: 0, subgroups: [
+      { code: '05.001', name: 'Camisetas e uniformes', examples: 'Camisetas da copa e camisetas extras', active: true },
+      { code: '05.002', name: 'Coletes esportivos', examples: 'Bolsas para armazenamento de coletes', active: true },
+      { code: '05.003', name: 'Fretes e entregas', examples: 'Frete de camisetas', active: true },
+      { code: '05.004', name: 'Personalização', examples: 'Estampas e identificação', active: true },
+      { code: '05.005', name: 'Outros materiais de identificação', examples: 'Itens relacionados à identidade do grupo', active: true }
+    ] },
+    { code: '06', name: 'Despesas Administrativas e Operacionais', kind: 'DESPESA', active: true, budget: 0, subgroups: [
+      { code: '06.001', name: 'Software e sistemas', examples: 'Mensalidade do software do Teimoso', active: true },
+      { code: '06.002', name: 'Materiais administrativos', examples: 'Materiais de escritório', active: true },
+      { code: '06.003', name: 'Equipamentos e acessórios', examples: 'Tripé para câmera e acessórios', active: true },
+      { code: '06.004', name: 'Comunicação e tecnologia', examples: 'Equipamentos e serviços tecnológicos', active: true },
+      { code: '06.005', name: 'Despesas bancárias', examples: 'Tarifas e encargos bancários', active: true },
+      { code: '06.006', name: 'Outras despesas administrativas', examples: 'Gastos administrativos diversos', active: true }
+    ] },
+    { code: '07', name: 'Despesas Sociais e Beneficentes', kind: 'DESPESA', active: true, budget: 0, subgroups: [
+      { code: '07.001', name: 'Doações beneficentes', examples: 'Doações para instituições e campanhas', active: true },
+      { code: '07.002', name: 'Ações solidárias', examples: 'Compra de fraldas e itens de assistência', active: true },
+      { code: '07.003', name: 'Apoio a integrantes', examples: 'Auxílios e contribuições especiais', active: true },
+      { code: '07.004', name: 'Outras ações sociais', examples: 'Outras iniciativas de solidariedade', active: true }
+    ] },
+    { code: '08', name: 'Despesas Diversas', kind: 'DESPESA', active: true, budget: 0, subgroups: [
+      { code: '08.001', name: 'Premiações e sorteios', examples: 'Premiações e sorteios', active: true },
+      { code: '08.002', name: 'Brindes e lembranças', examples: 'Presentes e lembranças', active: true },
+      { code: '08.003', name: 'Transporte e frete', examples: 'Deslocamentos e transportes', active: true },
+      { code: '08.004', name: 'Despesas extraordinárias', examples: 'Gastos não recorrentes', active: true },
+      { code: '08.005', name: 'Despesas não classificadas', examples: 'Lançamentos ainda sem classificação definida', active: true }
+    ] },
+    { code: '09', name: 'Receitas', kind: 'RECEITA', active: true, budget: 0, subgroups: [
+      { code: '09.001', name: 'Mensalidades', examples: 'Recebimentos mensais dos integrantes', active: true },
+      { code: '09.002', name: 'Multas disciplinares', examples: 'Multas por faltas e outras penalidades', active: true },
+      { code: '09.003', name: 'Doações recebidas', examples: 'Contribuições voluntárias', active: true },
+      { code: '09.004', name: 'Outras receitas', examples: 'Recebimentos diversos', active: true }
+    ] },
+    { code: '10', name: 'Investimentos', kind: 'INVESTIMENTO', active: true, budget: 0, subgroups: [
+      { code: '10.001', name: 'Aplicações financeiras', examples: 'Aplicações no CDB/Porquinho Inter', active: true },
+      { code: '10.002', name: 'Resgates financeiros', examples: 'Resgates de aplicações', active: true }
+    ] }
+  ];
+  var AUTO_CLASSIFY_MAP = [
+    { kw: /(ALUGUEL.*CAMPO|CAMPO|SOCIETY|ARENA)/, sub: '01.001' },
+    { kw: /(JUIZ|ARBITR|APITO)/, sub: '01.002' },
+    { kw: /(GOLEIRO)/, sub: '01.003' },
+    { kw: /(BOLA|BOMBA|COLA)/, sub: '01.004' },
+    { kw: /(KIT.*CHURR|CHURRASCO SEMANAL)/, sub: '02.001' },
+    { kw: /(PICANHA|ALCATRA|CONTRA|BOI|BOVIN|CARNE)/, sub: '02.002' },
+    { kw: /(PORCO|SUIN|COSTELINHA|PERNIL)/, sub: '02.003' },
+    { kw: /(FRANGO|ASA|COXINHA|CORACAO|AVE)/, sub: '02.004' },
+    { kw: /(LINGUICA|TOSCANA|CALABRESA|SALSICHA)/, sub: '02.005' },
+    { kw: /(CARVAO)/, sub: '02.006' },
+    { kw: /(PEIXADA|CALDO|BUFFET|ALMOCO|REFEICAO|COMIDA|CACHORRO)/, sub: '02.007' },
+    { kw: /(COPO|PRATO|DESCART|GUARDANAPO|PAPEL|TALHER)/, sub: '02.009' },
+    { kw: /(CHURRASQUEIRO|AILTON)/, sub: '02.010' },
+    { kw: /(CHOPP|CERVEJA|BARRIL|BRAHMA|HEINEKEN|SKOL|AMSTEL)/, sub: '03.001' },
+    { kw: /(REFRI|COCA|GUARANA|FANTA)/, sub: '03.002' },
+    { kw: /(AGUA)/, sub: '03.003' },
+    { kw: /(SUCO|POLPA)/, sub: '03.004' },
+    { kw: /(GELO)/, sub: '03.005' },
+    { kw: /(DRINK|GIN|VODKA|CAMPARI|LIMAO|HORTELA|LEITE CONDENSADO)/, sub: '03.006' },
+    { kw: /(AABB|ESPACO|SALAO|TOP)/, sub: '04.001' },
+    { kw: /(TENDA)/, sub: '04.002' },
+    { kw: /(MESA|CADEIRA)/, sub: '04.003' },
+    { kw: /(BANDA|PAGODE|SERTANEJO|SHOW|MUSICO|VADE|PEDRO)/, sub: '04.005' },
+    { kw: /(SOM|ILUMINACAO|CAIXA DE SOM)/, sub: '04.006' },
+    { kw: /(GARCOM|GARCONS)/, sub: '04.007' },
+    { kw: /(SEGURANCA|SALVA)/, sub: '04.008' },
+    { kw: /(LIMPEZA|FAXINA)/, sub: '04.009' },
+    { kw: /(DECORA|ORNAMENT)/, sub: '04.010' },
+    { kw: /(BRINQUEDO|RECREACAO|PULA|PISCINA)/, sub: '04.011' },
+    { kw: /(CAMISA|CAMISETA|UNIFORME|REGATA)/, sub: '05.001' },
+    { kw: /(COLETE)/, sub: '05.002' },
+    { kw: /(FRETE|ENTREGA)/, sub: '05.003' },
+    { kw: /(ESTAMPA|PERSONALIZ)/, sub: '05.004' },
+    { kw: /(SOFTWARE|SISTEMA|APP|DOMINIO|HOSPEDAGEM)/, sub: '06.001' },
+    { kw: /(TARIFA|BANCO|PIX|TAXA BANC)/, sub: '06.005' },
+    { kw: /(DOACAO|BENEFIC|INSTITUICAO)/, sub: '07.001' },
+    { kw: /(FRALDA|SOLIDAR|CESTA BASICA)/, sub: '07.002' },
+    { kw: /(SORTEIO|PREMIO|TROFEU)/, sub: '08.001' },
+    { kw: /(BRINDE|LEMBRANC)/, sub: '08.002' },
+    { kw: /(MENSALIDADE)/, sub: '09.001' },
+    { kw: /(MULTA)/, sub: '09.002' },
+    { kw: /(CDB|PORQUINHO|INTER|APLICACAO)/, sub: '10.001' },
+    { kw: /(RESGATE)/, sub: '10.002' }
+  ];
+  function fmtBRL(val) { return 'R$ ' + Number(val || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function todayIsoDate() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function fmtDateBr(iso) { if (!iso) return '--'; var p = String(iso).split('-'); return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : iso; }
+  function isCaixaEditor() {
+    if (isHistoricalSeasonView()) return false;
+    if (isFinEditor()) return true;
+    var nm = normStr(window.currentUser && window.currentUser.name);
+    return Boolean(nm && (nm.indexOf('MARCAO') !== -1 || nm.indexOf('PABLO') !== -1));
+  }
+  function getCaixaState() {
+    if (!window.teimosoCaixaState || typeof window.teimosoCaixaState !== 'object') window.teimosoCaixaState = {};
+    if (!Array.isArray(window.teimosoCaixaState.chartOfAccounts) || window.teimosoCaixaState.chartOfAccounts.length === 0) {
+      window.teimosoCaixaState.chartOfAccounts = JSON.parse(JSON.stringify(DEFAULT_CHART_OF_ACCOUNTS));
+    }
+    if (!window.teimosoCaixaState.byYear || typeof window.teimosoCaixaState.byYear !== 'object') {
+      window.teimosoCaixaState.byYear = {};
+    }
+    return window.teimosoCaixaState;
+  }
+  function getYearCaixaData(yr) {
+    var st = getCaixaState();
+    var key = String(yr || getSelectedSeasonYearNum());
+    if (!st.byYear[key] || typeof st.byYear[key] !== 'object') {
+      st.byYear[key] = { openingBalance: 0, openingDate: key + '-01-01', entries: [], payables: [] };
+    }
+    if (!Array.isArray(st.byYear[key].entries)) st.byYear[key].entries = [];
+    if (!Array.isArray(st.byYear[key].payables)) st.byYear[key].payables = [];
+    return st.byYear[key];
+  }
+  function persistCaixaState() {
+    if (typeof window.__teimosoSaveCaixaLive === 'function') window.__teimosoSaveCaixaLive(getCaixaState());
+  }
+  function findSubgroupMeta(subCode) {
+    var groups = getCaixaState().chartOfAccounts;
+    for (var i = 0; i < groups.length; i++) {
+      var g = groups[i];
+      var subs = Array.isArray(g.subgroups) ? g.subgroups : [];
+      for (var j = 0; j < subs.length; j++) {
+        if (subs[j].code === subCode) return { group: g, sub: subs[j] };
+      }
+    }
+    return { group: { code: '08', name: 'Despesas Diversas', kind: 'DESPESA' }, sub: { code: '08.005', name: 'Despesas não classificadas' } };
+  }
+  function suggestSubgroupByDesc(desc, allowedKinds) {
+    var u = normStr(desc);
+    if (!u) return '';
+    for (var i = 0; i < AUTO_CLASSIFY_MAP.length; i++) {
+      if (AUTO_CLASSIFY_MAP[i].kw.test(u)) {
+        var meta = findSubgroupMeta(AUTO_CLASSIFY_MAP[i].sub);
+        if (!allowedKinds || allowedKinds.indexOf(meta.group.kind) !== -1) return AUTO_CLASSIFY_MAP[i].sub;
+      }
+    }
+    return '';
+  }
+  function buildSubgroupOptionsHtml(selectedCode, allowedKinds) {
+    var groups = getCaixaState().chartOfAccounts;
+    return groups.filter(function(g) {
+      return g.active !== false && (!allowedKinds || allowedKinds.indexOf(g.kind) !== -1);
+    }).map(function(g) {
+      var subs = (g.subgroups || []).filter(function(s) { return s.active !== false; });
+      if (subs.length === 0) return '';
+      return '<optgroup label="' + escHtml(g.code + ' – ' + g.name) + '">' + subs.map(function(s) {
+        return '<option value="' + escHtml(s.code) + '"' + (s.code === selectedCode ? ' selected' : '') + '>' + escHtml(s.code + ' – ' + s.name) + '</option>';
+      }).join('') + '</optgroup>';
+    }).join('');
+  }
+  window.onTeimosoDescAutoClassify = function(descVal, selectId, kindsCsv) {
+    var sel = document.getElementById(selectId); if (!sel) return;
+    var kinds = kindsCsv ? kindsCsv.split(',') : null;
+    var sug = suggestSubgroupByDesc(descVal, kinds);
+    if (sug) sel.value = sug;
+  };
+  function syncFinancialAutoEntryToCaixa(opts) {
+    if (!opts || !opts.sourceKey || isHistoricalSeasonView()) return;
+    var opName = (window.currentUser && window.currentUser.name) ? String(window.currentUser.name).trim() : 'Admin';
+    var yr = String(opts.year || getSelectedSeasonYearNum());
+    var yData = getYearCaixaData(yr);
+    var idx = yData.entries.findIndex(function(e) { return e && e.sourceKey === opts.sourceKey; });
+    if (opts.paid) {
+      var entryObj = {
+        id: (idx !== -1 && yData.entries[idx].id) ? yData.entries[idx].id : ('cx_' + Date.now() + '_' + Math.floor(Math.random() * 9999)),
+        sourceKey: opts.sourceKey,
+        date: opts.date || todayIsoDate(),
+        type: 'ENTRADA',
+        subCode: opts.subCode || '09.001',
+        description: opts.description || 'Recebimento Financeiro',
+        amount: Math.max(0, Number(opts.amount) || 0),
+        operator: opName,
+        autoFromFinancial: true,
+        createdAt: new Date().toISOString()
+      };
+      if (idx !== -1) yData.entries[idx] = entryObj;
+      else yData.entries.unshift(entryObj);
+      persistCaixaState();
+      if (typeof window.showToast === 'function') window.showToast('Lançado no Caixa: ' + entryObj.description + ' (' + fmtBRL(entryObj.amount) + ')', 'success');
+    } else if (idx !== -1) {
+      yData.entries.splice(idx, 1);
+      persistCaixaState();
+      if (typeof window.showToast === 'function') window.showToast('Estorno automático removido do Caixa.', 'info');
+    }
+    if (activeFinSubTab !== 'mensalidades') renderCaixaModule();
+  }
+  function ensureFinancialSubNav(finSec) {
+    if (!finSec) return;
+    var nav = document.getElementById('teimosoFinSubNav');
+    if (!nav) {
+      nav = document.createElement('div');
+      nav.id = 'teimosoFinSubNav';
+      nav.className = 'bg-white border-2 border-emerald-200 rounded-3xl p-2 sm:p-2.5 shadow-sm flex flex-wrap items-center gap-1.5 mb-4';
+      finSec.insertBefore(nav, finSec.firstChild);
+    }
+    var tabs = [
+      { id: 'mensalidades', icon: 'fa-wallet', label: 'Mensalidades & Multas' },
+      { id: 'caixa', icon: 'fa-vault', label: 'Controle de Caixa' },
+      { id: 'pagar', icon: 'fa-file-invoice-dollar', label: 'Contas a Pagar' },
+      { id: 'plano', icon: 'fa-sitemap', label: 'Plano de Contas' },
+      { id: 'gerencial', icon: 'fa-chart-pie', label: 'Relatório Gerencial' }
+    ];
+    var yData = getYearCaixaData(getSelectedSeasonYearNum());
+    var pendingCnt = yData.payables.filter(function(p) { return p && p.status !== 'PAGO'; }).length;
+    nav.innerHTML = tabs.map(function(t) {
+      var active = (activeFinSubTab === t.id);
+      var badge = (t.id === 'pagar' && pendingCnt > 0) ? ' <span class="ml-1 px-1.5 py-0.5 rounded-full ' + (active ? 'bg-amber-400 text-slate-950' : 'bg-rose-100 text-rose-700') + ' text-[9px] font-black">' + pendingCnt + '</span>' : '';
+      return '<button type="button" onclick="switchTeimosoFinSubTab(\'' + t.id + '\')" class="flex-1 min-w-[130px] px-3 py-2.5 rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ' + (active ? 'bg-emerald-600 text-white shadow-md' : 'bg-slate-50 hover:bg-emerald-50 text-slate-700 border border-slate-200') + '"><i class="fa-solid ' + t.icon + '"></i><span>' + t.label + '</span>' + badge + '</button>';
+    }).join('');
+    var box = document.getElementById('teimosoCaixaContainer');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'teimosoCaixaContainer';
+      box.className = 'hidden space-y-4';
+      nav.parentNode.insertBefore(box, nav.nextSibling);
+    }
+  }
+  function applyFinancialSubTabVisibility() {
+    var finSec = document.getElementById('tab-financial'); if (!finSec) return;
+    var isMens = (activeFinSubTab === 'mensalidades');
+    for (var i = 0; i < finSec.children.length; i++) {
+      var ch = finSec.children[i];
+      if (ch.id === 'teimosoFinSubNav') continue;
+      if (ch.id === 'teimosoCaixaContainer') ch.classList.toggle('hidden', isMens);
+      else ch.classList.toggle('hidden', !isMens);
+    }
+    if (!isMens) renderCaixaModule();
+  }
+  window.switchTeimosoFinSubTab = function(subId) {
+    activeFinSubTab = subId || 'mensalidades';
+    var finSec = document.getElementById('tab-financial');
+    if (finSec) { ensureFinancialSubNav(finSec); applyFinancialSubTabVisibility(); }
+  };
+  window.saveTeimosoOpeningBalance = function() {
+    if (!isCaixaEditor()) return;
+    var valEl = document.getElementById('cxOpeningBalanceInput');
+    var dtEl = document.getElementById('cxOpeningDateInput');
+    var yr = getSelectedSeasonYearNum();
+    var yData = getYearCaixaData(yr);
+    yData.openingBalance = parseFloat(String(valEl ? valEl.value : '0').replace(',', '.')) || 0;
+    yData.openingDate = (dtEl && dtEl.value) ? dtEl.value : (yr + '-01-01');
+    persistCaixaState();
+    renderCaixaModule();
+    if (typeof window.showToast === 'function') window.showToast('Saldo inicial de ' + yr + ' atualizado!', 'success');
+  };
+  window.addTeimosoCaixaEntry = function() {
+    if (!isCaixaEditor()) return;
+    var dt = (document.getElementById('cxNewDate')?.value) || todayIsoDate();
+    var tp = (document.getElementById('cxNewType')?.value) || 'SAIDA';
+    var sub = (document.getElementById('cxNewSub')?.value) || '08.005';
+    var desc = String(document.getElementById('cxNewDesc')?.value || '').trim();
+    var val = parseFloat(String(document.getElementById('cxNewVal')?.value || '0').replace(',', '.')) || 0;
+    if (!desc || val <= 0) { if (typeof window.showToast === 'function') window.showToast('Informe descrição e valor maior que zero.', 'error'); return; }
+    var yData = getYearCaixaData(getSelectedSeasonYearNum());
+    yData.entries.unshift({
+      id: 'cx_' + Date.now() + '_' + Math.floor(Math.random() * 9999),
+      date: dt, type: tp, subCode: sub, description: desc, amount: val,
+      operator: (window.currentUser && window.currentUser.name) || 'Admin',
+      autoFromFinancial: false, createdAt: new Date().toISOString()
+    });
+    persistCaixaState();
+    renderCaixaModule();
+    if (typeof window.showToast === 'function') window.showToast('Lançamento registrado no Caixa!', 'success');
+  };
+  window.deleteTeimosoCaixaEntry = function(entryId) {
+    if (!isCaixaEditor()) return;
+    var yData = getYearCaixaData(getSelectedSeasonYearNum());
+    yData.entries = yData.entries.filter(function(e) { return e.id !== entryId; });
+    persistCaixaState();
+    renderCaixaModule();
+    if (typeof window.showToast === 'function') window.showToast('Lançamento removido do Caixa.', 'info');
+  };
+  window.addTeimosoPayable = function() {
+    if (!isCaixaEditor()) return;
+    var due = (document.getElementById('apDueDate')?.value) || todayIsoDate();
+    var sub = (document.getElementById('apSubCode')?.value) || '01.001';
+    var desc = String(document.getElementById('apDesc')?.value || '').trim();
+    var val = parseFloat(String(document.getElementById('apVal')?.value || '0').replace(',', '.')) || 0;
+    var rec = (document.getElementById('apRecur')?.value) || 'UNICA';
+    if (!desc || val <= 0) { if (typeof window.showToast === 'function') window.showToast('Preencha a descrição e o valor da despesa.', 'error'); return; }
+    var yData = getYearCaixaData(getSelectedSeasonYearNum());
+    yData.payables.unshift({
+      id: 'ap_' + Date.now() + '_' + Math.floor(Math.random() * 9999),
+      dueDate: due, subCode: sub, description: desc, amount: val, recurrence: rec,
+      status: 'PENDENTE', paidDate: null, createdBy: (window.currentUser && window.currentUser.name) || 'Admin'
+    });
+    persistCaixaState();
+    ensureFinancialSubNav(document.getElementById('tab-financial'));
+    renderCaixaModule();
+    if (typeof window.showToast === 'function') window.showToast('Conta a pagar cadastrada!', 'success');
+  };
+  window.payTeimosoPayable = function(apId) {
+    if (!isCaixaEditor()) return;
+    var yData = getYearCaixaData(getSelectedSeasonYearNum());
+    var ap = yData.payables.find(function(p) { return p.id === apId; });
+    if (!ap || ap.status === 'PAGO') return;
+    var today = todayIsoDate();
+    ap.status = 'PAGO'; ap.paidDate = today; ap.paidBy = (window.currentUser && window.currentUser.name) || 'Admin';
+    yData.entries.unshift({
+      id: 'cx_ap_' + ap.id,
+      sourceKey: 'ap_' + ap.id,
+      date: today, type: 'SAIDA', subCode: ap.subCode, description: ap.description, amount: Number(ap.amount) || 0,
+      operator: ap.paidBy, autoFromFinancial: false, fromPayable: true, createdAt: new Date().toISOString()
+    });
+    persistCaixaState();
+    ensureFinancialSubNav(document.getElementById('tab-financial'));
+    renderCaixaModule();
+    if (typeof window.showToast === 'function') window.showToast('Despesa paga e lançada no Caixa!', 'success');
+  };
+  window.repeatTeimosoPayable = function(apId) {
+    if (!isCaixaEditor()) return;
+    var yData = getYearCaixaData(getSelectedSeasonYearNum());
+    var ap = yData.payables.find(function(p) { return p.id === apId; });
+    if (!ap) return;
+    var dt = new Date((ap.dueDate || todayIsoDate()) + 'T12:00:00');
+    if (ap.recurrence === 'MENSAL') dt.setMonth(dt.getMonth() + 1);
+    else dt.setDate(dt.getDate() + 7);
+    var nextDue = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+    yData.payables.unshift({
+      id: 'ap_' + Date.now() + '_' + Math.floor(Math.random() * 9999),
+      dueDate: nextDue, subCode: ap.subCode, description: ap.description, amount: ap.amount,
+      recurrence: ap.recurrence || 'SEMANAL', status: 'PENDENTE', paidDate: null, createdBy: (window.currentUser && window.currentUser.name) || 'Admin'
+    });
+    persistCaixaState();
+    ensureFinancialSubNav(document.getElementById('tab-financial'));
+    renderCaixaModule();
+    if (typeof window.showToast === 'function') window.showToast('Próxima parcela agendada para ' + fmtDateBr(nextDue) + '!', 'success');
+  };
+  window.deleteTeimosoPayable = function(apId) {
+    if (!isCaixaEditor()) return;
+    var yData = getYearCaixaData(getSelectedSeasonYearNum());
+    yData.payables = yData.payables.filter(function(p) { return p.id !== apId; });
+    persistCaixaState();
+    ensureFinancialSubNav(document.getElementById('tab-financial'));
+    renderCaixaModule();
+  };
+  window.addTeimosoCoaGroup = function() {
+    if (!isCaixaEditor()) return;
+    var name = String(document.getElementById('coaNewGroupName')?.value || '').trim();
+    var kind = (document.getElementById('coaNewGroupKind')?.value) || 'DESPESA';
+    var budget = parseFloat(String(document.getElementById('coaNewGroupBudget')?.value || '0').replace(',', '.')) || 0;
+    if (!name) return;
+    var groups = getCaixaState().chartOfAccounts;
+    var nextNum = groups.length + 1;
+    var code = String(nextNum).padStart(2, '0');
+    groups.push({ code: code, name: name, kind: kind, active: true, budget: budget, subgroups: [] });
+    persistCaixaState(); renderCaixaModule();
+    if (typeof window.showToast === 'function') window.showToast('Grupo ' + code + ' criado!', 'success');
+  };
+  window.addTeimosoCoaSubgroup = function(groupCode) {
+    if (!isCaixaEditor()) return;
+    var inp = document.getElementById('coaNewSub_' + groupCode);
+    var name = String(inp ? inp.value : '').trim();
+    if (!name) return;
+    var g = getCaixaState().chartOfAccounts.find(function(x) { return x.code === groupCode; });
+    if (!g) return;
+    if (!Array.isArray(g.subgroups)) g.subgroups = [];
+    var subCode = groupCode + '.' + String(g.subgroups.length + 1).padStart(3, '0');
+    g.subgroups.push({ code: subCode, name: name, examples: '', active: true });
+    persistCaixaState(); renderCaixaModule();
+    if (typeof window.showToast === 'function') window.showToast('Subgrupo ' + subCode + ' adicionado!', 'success');
+  };
+  window.toggleTeimosoCoaActive = function(groupCode, subCode) {
+    if (!isCaixaEditor()) return;
+    var g = getCaixaState().chartOfAccounts.find(function(x) { return x.code === groupCode; });
+    if (!g) return;
+    if (!subCode) g.active = (g.active === false); else {
+      var s = (g.subgroups || []).find(function(y) { return y.code === subCode; });
+      if (s) s.active = (s.active === false);
+    }
+    persistCaixaState(); renderCaixaModule();
+  };
+  window.updateTeimosoGroupBudget = function(groupCode, val) {
+    if (!isCaixaEditor()) return;
+    var g = getCaixaState().chartOfAccounts.find(function(x) { return x.code === groupCode; });
+    if (!g) return;
+    g.budget = Math.max(0, parseFloat(String(val || '0').replace(',', '.')) || 0);
+    persistCaixaState();
+  };
+  window.setTeimosoCaixaFilter = function(kind, val) {
+    if (kind === 'month') caixaFilterMonth = val;
+    if (kind === 'type') caixaFilterType = val;
+    if (kind === 'search') caixaSearchText = val;
+    if (kind === 'apStatus') payableFilterStatus = val;
+    renderCaixaModule();
+  };
+  function renderCaixaModule() {
+    var box = document.getElementById('teimosoCaixaContainer'); if (!box) return;
+    var yr = getSelectedSeasonYearNum();
+    var yData = getYearCaixaData(yr);
+    var canEdit = isCaixaEditor();
+    var entries = yData.entries || [];
+    var payables = yData.payables || [];
+    var totalIn = 0, totalOut = 0, totalPending = 0;
+    entries.forEach(function(e) {
+      var v = Number(e.amount) || 0;
+      if (e.type === 'ENTRADA') totalIn += v; else totalOut += v;
+    });
+    payables.forEach(function(p) { if (p.status !== 'PAGO') totalPending += (Number(p.amount) || 0); });
+    var saldoAtual = (Number(yData.openingBalance) || 0) + totalIn - totalOut;
+
+    var kpiBar = '<div class="grid grid-cols-2 lg:grid-cols-5 gap-2.5">' +
+      '<div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm"><div class="text-[10px] font-black uppercase text-slate-400">Saldo Inicial (' + yr + ')</div><div class="text-base sm:text-lg font-black text-slate-800 mt-0.5">' + fmtBRL(yData.openingBalance) + '</div></div>' +
+      '<div class="bg-white border border-emerald-200 rounded-2xl p-3.5 shadow-sm"><div class="text-[10px] font-black uppercase text-emerald-600">Entradas (Caixa)</div><div class="text-base sm:text-lg font-black text-emerald-700 mt-0.5">' + fmtBRL(totalIn) + '</div></div>' +
+      '<div class="bg-white border border-rose-200 rounded-2xl p-3.5 shadow-sm"><div class="text-[10px] font-black uppercase text-rose-600">Saídas (Pagas)</div><div class="text-base sm:text-lg font-black text-rose-700 mt-0.5">' + fmtBRL(totalOut) + '</div></div>' +
+      '<div class="bg-emerald-600 text-white rounded-2xl p-3.5 shadow-md"><div class="text-[10px] font-black uppercase text-emerald-100">Saldo Atual em Caixa</div><div class="text-base sm:text-lg font-black mt-0.5">' + fmtBRL(saldoAtual) + '</div></div>' +
+      '<div class="bg-amber-50 border border-amber-300 rounded-2xl p-3.5 shadow-sm col-span-2 lg:col-span-1"><div class="text-[10px] font-black uppercase text-amber-700">Contas a Pagar</div><div class="text-base sm:text-lg font-black text-amber-800 mt-0.5">' + fmtBRL(totalPending) + '</div></div>' +
+    '</div>';
+
+    if (activeFinSubTab === 'caixa') {
+      var openForm = canEdit ? ('<div class="bg-white border border-emerald-200 rounded-3xl p-4 shadow-sm flex flex-wrap items-end gap-3">' +
+        '<div class="flex-1 min-w-[160px]"><label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Saldo Inicial do Exercício ' + yr + ' (R$)</label><input type="number" step="0.01" id="cxOpeningBalanceInput" value="' + Number(yData.openingBalance || 0) + '" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-black text-slate-800" /></div>' +
+        '<div class="w-40"><label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Data Base</label><input type="date" id="cxOpeningDateInput" value="' + escHtml(yData.openingDate || (yr + '-01-01')) + '" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800" /></div>' +
+        '<button type="button" onclick="saveTeimosoOpeningBalance()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black uppercase cursor-pointer shadow-sm"><i class="fa-solid fa-floppy-disk mr-1"></i> Salvar Saldo Inicial</button>' +
+      '</div>') : '';
+
+      var newEntryForm = canEdit ? ('<div class="bg-white border border-slate-200 rounded-3xl p-4 shadow-sm space-y-3">' +
+        '<div class="text-xs font-black uppercase text-slate-700 flex items-center gap-2"><i class="fa-solid fa-plus-circle text-emerald-600"></i> Novo Lançamento Direto no Caixa <span class="text-[10px] font-semibold text-slate-400 normal-case">(Baixas de Mensalidades/Multas de Marcão e Pablo entram automaticamente!)</span></div>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">' +
+          '<input type="date" id="cxNewDate" value="' + todayIsoDate() + '" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold" />' +
+          '<select id="cxNewType" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-black"><option value="SAIDA">Saída (Despesa / Aplicação)</option><option value="ENTRADA">Entrada (Receita / Resgate)</option></select>' +
+          '<input type="text" id="cxNewDesc" oninput="onTeimosoDescAutoClassify(this.value,\'cxNewSub\',\'\')" placeholder="Descrição (ex: Aluguel campo domingo)" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold lg:col-span-2" />' +
+          '<input type="number" step="0.01" id="cxNewVal" placeholder="Valor R$" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-black" />' +
+        '</div>' +
+        '<div class="flex flex-wrap items-center gap-2.5">' +
+          '<select id="cxNewSub" class="flex-1 min-w-[220px] bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold">' + buildSubgroupOptionsHtml('01.001') + '</select>' +
+          '<button type="button" onclick="addTeimosoCaixaEntry()" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-black uppercase cursor-pointer shadow-sm"><i class="fa-solid fa-check mr-1"></i> Lançar no Caixa</button>' +
+        '</div>' +
+      '</div>') : '';
+
+      var filteredEntries = entries.filter(function(e) {
+        if (caixaFilterType !== 'all' && e.type !== caixaFilterType) return false;
+        if (caixaFilterMonth !== 'all' && String(e.date || '').slice(5, 7) !== caixaFilterMonth) return false;
+        if (caixaSearchText && normStr(e.description + ' ' + e.operator + ' ' + e.subCode).indexOf(normStr(caixaSearchText)) === -1) return false;
+        return true;
+      }).sort(function(a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+
+      var rowsHtml = filteredEntries.length === 0 ? '<div class="text-center py-8 text-xs font-bold text-slate-400">Nenhum lançamento no caixa para os filtros selecionados.</div>' : filteredEntries.map(function(e) {
+        var meta = findSubgroupMeta(e.subCode);
+        var isIn = (e.type === 'ENTRADA');
+        var autoTag = e.autoFromFinancial ? ' <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-black uppercase">AUTO • FINANCEIRO</span>' : (e.fromPayable ? ' <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-black uppercase">CONTA PAGA</span>' : '');
+        var delBtn = canEdit ? '<button type="button" onclick="deleteTeimosoCaixaEntry(\'' + escHtml(e.id) + '\')" class="text-rose-400 hover:text-rose-600 px-1.5 cursor-pointer" title="Excluir"><i class="fa-solid fa-trash text-xs"></i></button>' : '';
+        return '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl border ' + (isIn ? 'bg-emerald-50/40 border-emerald-200' : 'bg-rose-50/35 border-rose-200') + '">' +
+          '<div class="min-w-0 flex-1">' +
+            '<div class="flex items-center gap-2 flex-wrap"><span class="text-[10px] font-black px-2 py-0.5 rounded-lg bg-slate-800 text-white">' + fmtDateBr(e.date) + '</span><span class="text-xs font-black text-slate-800">' + escHtml(e.description) + '</span>' + autoTag + '</div>' +
+            '<div class="text-[10px] font-semibold text-slate-500 mt-0.5">' + escHtml(meta.group.code + ' – ' + meta.group.name + ' › ' + meta.sub.code + ' ' + meta.sub.name) + ' &bull; Por: <strong>' + escHtml(e.operator || 'Admin') + '</strong></div>' +
+          '</div>' +
+          '<div class="flex items-center justify-end gap-2.5 shrink-0"><span class="text-sm font-black ' + (isIn ? 'text-emerald-700' : 'text-rose-600') + '">' + (isIn ? '+ ' : '- ') + fmtBRL(e.amount) + '</span>' + delBtn + '</div>' +
+        '</div>';
+      }).join('');
+
+      box.innerHTML = kpiBar + openForm + newEntryForm + '<div class="bg-white border border-slate-200 rounded-3xl p-4 shadow-sm space-y-3">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<h4 class="text-xs font-black uppercase text-slate-700"><i class="fa-solid fa-list-ul text-emerald-600 mr-1.5"></i> Extrato do Caixa — ' + yr + ' (' + filteredEntries.length + ')</h4>' +
+          '<div class="flex flex-wrap items-center gap-2">' +
+            '<input type="search" value="' + escHtml(caixaSearchText) + '" oninput="setTeimosoCaixaFilter(\'search\',this.value)" placeholder="Buscar lançamento..." class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold w-40" />' +
+            '<select onchange="setTeimosoCaixaFilter(\'type\',this.value)" class="bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold"><option value="all"' + (caixaFilterType==='all'?' selected':'') + '>Todos</option><option value="ENTRADA"' + (caixaFilterType==='ENTRADA'?' selected':'') + '>Entradas</option><option value="SAIDA"' + (caixaFilterType==='SAIDA'?' selected':'') + '>Saídas</option></select>' +
+            '<select onchange="setTeimosoCaixaFilter(\'month\',this.value)" class="bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold"><option value="all">Todos Meses</option>' + ['01','02','03','04','05','06','07','08','09','10','11','12'].map(function(m) { return '<option value="' + m + '"' + (caixaFilterMonth===m?' selected':'') + '>Mês ' + m + '</option>'; }).join('') + '</select>' +
+          '</div>' +
+        '</div>' +
+        '<div class="space-y-1.5 max-h-[460px] overflow-y-auto pr-1">' + rowsHtml + '</div>' +
+      '</div>';
+    } else if (activeFinSubTab === 'pagar') {
+      var apForm = canEdit ? ('<div class="bg-white border border-amber-200 rounded-3xl p-4 shadow-sm space-y-3">' +
+        '<div class="text-xs font-black uppercase text-amber-800 flex items-center gap-2"><i class="fa-solid fa-file-circle-plus text-amber-600"></i> Cadastrar Conta a Pagar (Despesas da Pelada)</div>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">' +
+          '<input type="date" id="apDueDate" value="' + todayIsoDate() + '" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold" />' +
+          '<input type="text" id="apDesc" oninput="onTeimosoDescAutoClassify(this.value,\'apSubCode\',\'DESPESA,INVESTIMENTO\')" placeholder="Descrição (ex: Kit churrasco domingo)" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold lg:col-span-2" />' +
+          '<input type="number" step="0.01" id="apVal" placeholder="Valor R$" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-black" />' +
+          '<select id="apRecur" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold"><option value="UNICA">Despesa Única</option><option value="SEMANAL">Recorrente Semanal</option><option value="MENSAL">Recorrente Mensal</option></select>' +
+        '</div>' +
+        '<div class="flex flex-wrap items-center gap-2.5">' +
+          '<select id="apSubCode" class="flex-1 min-w-[220px] bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold">' + buildSubgroupOptionsHtml('01.001', ['DESPESA', 'INVESTIMENTO']) + '</select>' +
+          '<button type="button" onclick="addTeimosoPayable()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black uppercase cursor-pointer shadow-sm"><i class="fa-solid fa-plus mr-1"></i> Incluir Conta</button>' +
+        '</div>' +
+      '</div>') : '';
+
+      var apList = payables.filter(function(p) { return payableFilterStatus === 'ALL' || (p.status || 'PENDENTE') === payableFilterStatus; }).sort(function(a, b) { return String(a.dueDate || '').localeCompare(String(b.dueDate || '')); });
+      var apRows = apList.length === 0 ? '<div class="text-center py-8 text-xs font-bold text-slate-400">Nenhuma conta nesta aba.</div>' : apList.map(function(p) {
+        var meta = findSubgroupMeta(p.subCode);
+        var isPaid = (p.status === 'PAGO');
+        var btns = canEdit ? ('<div class="flex items-center gap-1.5">' +
+          (!isPaid ? '<button type="button" onclick="payTeimosoPayable(\'' + escHtml(p.id) + '\')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-black uppercase cursor-pointer"><i class="fa-solid fa-check mr-1"></i> Pagar</button>' : '') +
+          '<button type="button" onclick="repeatTeimosoPayable(\'' + escHtml(p.id) + '\')" class="px-2.5 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-800 text-[10px] font-black uppercase cursor-pointer" title="Agendar próxima"><i class="fa-solid fa-repeat"></i></button>' +
+          '<button type="button" onclick="deleteTeimosoPayable(\'' + escHtml(p.id) + '\')" class="px-2 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[10px] cursor-pointer" title="Excluir"><i class="fa-solid fa-trash"></i></button>' +
+        '</div>') : '';
+        return '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-3 rounded-2xl border ' + (isPaid ? 'bg-emerald-50/40 border-emerald-200' : 'bg-amber-50/40 border-amber-200') + '">' +
+          '<div class="min-w-0 flex-1">' +
+            '<div class="flex items-center gap-2 flex-wrap"><span class="text-[10px] font-black px-2 py-0.5 rounded-lg ' + (isPaid ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950') + '">Venc: ' + fmtDateBr(p.dueDate) + '</span><span class="text-xs font-black text-slate-800">' + escHtml(p.description) + '</span>' + (p.recurrence && p.recurrence !== 'UNICA' ? '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[9px] font-black">' + p.recurrence + '</span>' : '') + '</div>' +
+            '<div class="text-[10px] font-semibold text-slate-500 mt-0.5">' + escHtml(meta.group.code + ' – ' + meta.group.name + ' › ' + meta.sub.code + ' ' + meta.sub.name) + (isPaid && p.paidDate ? ' &bull; Pago em ' + fmtDateBr(p.paidDate) : '') + '</div>' +
+          '</div>' +
+          '<div class="flex items-center justify-end gap-3 shrink-0"><span class="text-sm font-black text-slate-800">' + fmtBRL(p.amount) + '</span>' + btns + '</div>' +
+        '</div>';
+      }).join('');
+
+      box.innerHTML = kpiBar + apForm + '<div class="bg-white border border-slate-200 rounded-3xl p-4 shadow-sm space-y-3">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<h4 class="text-xs font-black uppercase text-slate-700">Contas a Pagar — ' + yr + '</h4>' +
+          '<div class="flex items-center gap-1.5">' +
+            '<button type="button" onclick="setTeimosoCaixaFilter(\'apStatus\',\'PENDENTE\')" class="px-3 py-1 rounded-xl text-[10px] font-black uppercase cursor-pointer ' + (payableFilterStatus==='PENDENTE'?'bg-amber-500 text-slate-950':'bg-slate-100 text-slate-600') + '">Pendentes</button>' +
+            '<button type="button" onclick="setTeimosoCaixaFilter(\'apStatus\',\'PAGO\')" class="px-3 py-1 rounded-xl text-[10px] font-black uppercase cursor-pointer ' + (payableFilterStatus==='PAGO'?'bg-emerald-600 text-white':'bg-slate-100 text-slate-600') + '">Pagas</button>' +
+            '<button type="button" onclick="setTeimosoCaixaFilter(\'apStatus\',\'ALL\')" class="px-3 py-1 rounded-xl text-[10px] font-black uppercase cursor-pointer ' + (payableFilterStatus==='ALL'?'bg-slate-800 text-white':'bg-slate-100 text-slate-600') + '">Todas</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="space-y-2">' + apRows + '</div>' +
+      '</div>';
+    } else if (activeFinSubTab === 'plano') {
+      var groups = getCaixaState().chartOfAccounts;
+      var addGroupHtml = canEdit ? ('<div class="bg-white border border-emerald-200 rounded-3xl p-4 shadow-sm flex flex-wrap items-end gap-2.5">' +
+        '<div class="flex-1 min-w-[200px]"><label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Novo Grupo (Nível 1)</label><input type="text" id="coaNewGroupName" placeholder="Ex: Despesas com Torneios" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold" /></div>' +
+        '<div class="w-40"><label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Natureza</label><select id="coaNewGroupKind" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold"><option value="DESPESA">Despesa</option><option value="RECEITA">Receita</option><option value="INVESTIMENTO">Investimento</option></select></div>' +
+        '<div class="w-36"><label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Orçamento Ano (R$)</label><input type="number" step="0.01" id="coaNewGroupBudget" placeholder="0,00" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold" /></div>' +
+        '<button type="button" onclick="addTeimosoCoaGroup()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black uppercase cursor-pointer">+ Criar Grupo</button>' +
+      '</div>') : '';
+
+      var groupsHtml = groups.map(function(g) {
+        var kindPill = g.kind === 'RECEITA' ? 'bg-emerald-100 text-emerald-800' : (g.kind === 'INVESTIMENTO' ? 'bg-sky-100 text-sky-800' : 'bg-rose-100 text-rose-800');
+        var subsHtml = (g.subgroups || []).map(function(s) {
+          return '<div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs ' + (s.active === false ? 'opacity-50 line-through' : '') + '">' +
+            '<div><strong class="text-slate-800">' + escHtml(s.code + ' – ' + s.name) + '</strong>' + (s.examples ? ' <span class="text-[10px] text-slate-400">(' + escHtml(s.examples) + ')</span>' : '') + '</div>' +
+            (canEdit ? '<button type="button" onclick="toggleTeimosoCoaActive(\'' + escHtml(g.code) + '\',\'' + escHtml(s.code) + '\')" class="px-2 py-0.5 rounded-lg text-[10px] font-black uppercase cursor-pointer ' + (s.active === false ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600') + '">' + (s.active === false ? 'Ativar' : 'Inativar') + '</button>' : '') +
+          '</div>';
+        }).join('');
+        var addSubHtml = canEdit ? ('<div class="flex items-center gap-2 pt-2"><input type="text" id="coaNewSub_' + escHtml(g.code) + '" placeholder="Novo subgrupo em ' + escHtml(g.code) + '..." class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold" /><button type="button" onclick="addTeimosoCoaSubgroup(\'' + escHtml(g.code) + '\')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-[10px] font-black uppercase cursor-pointer">+ Subgrupo</button></div>') : '';
+        var budHtml = (canEdit && g.kind === 'DESPESA') ? ('<div class="flex items-center gap-1.5"><span class="text-[10px] font-bold text-slate-400">Orçamento:</span><input type="number" step="0.01" value="' + Number(g.budget || 0) + '" onchange="updateTeimosoGroupBudget(\'' + escHtml(g.code) + '\',this.value)" class="w-24 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-black text-right" /></div>') : '';
+        return '<div class="bg-white border border-slate-200 rounded-3xl p-4 shadow-sm space-y-2 ' + (g.active === false ? 'opacity-60' : '') + '">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">' +
+            '<div class="flex items-center gap-2"><span class="text-sm font-black text-slate-800">' + escHtml(g.code + ' – ' + g.name) + '</span><span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase ' + kindPill + '">' + g.kind + '</span></div>' +
+            '<div class="flex items-center gap-2">' + budHtml + (canEdit ? '<button type="button" onclick="toggleTeimosoCoaActive(\'' + escHtml(g.code) + '\',\'\')" class="px-2.5 py-1 rounded-xl text-[10px] font-black uppercase cursor-pointer ' + (g.active === false ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600') + '">' + (g.active === false ? 'Ativar Grupo' : 'Inativar') + '</button>' : '') + '</div>' +
+          '</div>' +
+          '<div class="space-y-1.5">' + subsHtml + '</div>' + addSubHtml +
+        '</div>';
+      }).join('');
+      box.innerHTML = addGroupHtml + '<div class="grid grid-cols-1 lg:grid-cols-2 gap-3">' + groupsHtml + '</div>';
+    } else {
+      var groupsG = getCaixaState().chartOfAccounts;
+      var spentByGroup = {}, totalOpExp = 0, totalRev = 0, totalInvIn = 0, totalInvOut = 0;
+      var monthlyIn = {}, monthlyOut = {};
+      entries.forEach(function(e) {
+        var m = String(e.date || '').slice(5, 7);
+        var v = Number(e.amount) || 0;
+        var meta = findSubgroupMeta(e.subCode);
+        if (e.type === 'ENTRADA') monthlyIn[m] = (monthlyIn[m] || 0) + v; else monthlyOut[m] = (monthlyOut[m] || 0) + v;
+        if (meta.group.kind === 'DESPESA' && e.type === 'SAIDA') { spentByGroup[meta.group.code] = (spentByGroup[meta.group.code] || 0) + v; totalOpExp += v; }
+        else if (meta.group.kind === 'RECEITA') totalRev += v;
+        else if (meta.group.kind === 'INVESTIMENTO') { if (e.type === 'SAIDA') totalInvOut += v; else totalInvIn += v; }
+      });
+      var expRows = groupsG.filter(function(g) { return g.kind === 'DESPESA'; }).map(function(g) {
+        var val = spentByGroup[g.code] || 0;
+        var pct = totalOpExp > 0 ? (val / totalOpExp) * 100 : 0;
+        var bud = Number(g.budget) || 0;
+        var overBud = (bud > 0 && val > bud);
+        return '<div class="space-y-1">' +
+          '<div class="flex items-center justify-between text-xs font-bold"><span class="text-slate-700">' + escHtml(g.code + ' – ' + g.name) + '</span><span class="' + (overBud ? 'text-rose-600' : 'text-slate-800') + ' font-black">' + fmtBRL(val) + ' (' + pct.toFixed(1) + '%)' + (bud > 0 ? ' / Orç: ' + fmtBRL(bud) : '') + '</span></div>' +
+          '<div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ' + (overBud ? 'bg-rose-500' : 'bg-emerald-500') + ' rounded-full" style="width:' + Math.min(100, Math.round(pct)) + '%"></div></div>' +
+        '</div>';
+      }).join('');
+      var mNames = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+      var mRows = mNames.map(function(mn, i) {
+        var mk = String(i + 1).padStart(2, '0');
+        var mi = monthlyIn[mk] || 0, mo = monthlyOut[mk] || 0, res = mi - mo;
+        return '<div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 text-center"><div class="text-[10px] font-black uppercase text-slate-500">' + mn + '/' + yr + '</div><div class="text-[11px] font-bold text-emerald-700 mt-1">+' + fmtBRL(mi) + '</div><div class="text-[11px] font-bold text-rose-600">-' + fmtBRL(mo) + '</div><div class="text-[10px] font-black mt-1 pt-1 border-t border-slate-200 ' + (res >= 0 ? 'text-emerald-800' : 'text-rose-700') + '">' + fmtBRL(res) + '</div></div>';
+      }).join('');
+      box.innerHTML = kpiBar + '<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">' +
+        '<div class="lg:col-span-2 bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-3"><h4 class="text-xs font-black uppercase text-slate-800"><i class="fa-solid fa-chart-bar text-emerald-600 mr-1.5"></i> Despesas Operacionais por Grupo (Total: ' + fmtBRL(totalOpExp) + ')</h4>' + expRows + '</div>' +
+        '<div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-3"><h4 class="text-xs font-black uppercase text-slate-800"><i class="fa-solid fa-piggy-bank text-sky-600 mr-1.5"></i> Receitas & Investimentos (Fora das Despesas)</h4>' +
+          '<div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-[10px] font-black uppercase text-emerald-700">Total Receitas (09)</div><div class="text-lg font-black text-emerald-800">' + fmtBRL(totalRev) + '</div></div>' +
+          '<div class="p-3 rounded-2xl bg-sky-50 border border-sky-200"><div class="text-[10px] font-black uppercase text-sky-700">Aplicações CDB / Porquinho (10.001)</div><div class="text-lg font-black text-sky-800">' + fmtBRL(totalInvOut) + '</div></div>' +
+          '<div class="p-3 rounded-2xl bg-indigo-50 border border-indigo-200"><div class="text-[10px] font-black uppercase text-indigo-700">Resgates de Aplicações (10.002)</div><div class="text-lg font-black text-indigo-800">' + fmtBRL(totalInvIn) + '</div></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-3"><h4 class="text-xs font-black uppercase text-slate-800"><i class="fa-solid fa-calendar-days text-amber-500 mr-1.5"></i> Comparativo Mensal (' + yr + ')</h4><div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2">' + mRows + '</div></div>';
+    }
+  }
+  window.__teimosoOnRemoteCaixaUpdate = function() {
+    var finSec = document.getElementById('tab-financial');
+    if (finSec && !finSec.classList.contains('hidden')) {
+      ensureFinancialSubNav(finSec);
+      if (activeFinSubTab !== 'mensalidades') renderCaixaModule();
+    }
   };
 
   /* 2.5. TERMÔMETRO DAS FESTAS (META DE PRESENÇA NA ABA RELATÓRIOS) */
@@ -7851,53 +8502,8 @@ try {
       if (finSec && !finSec.classList.contains('hidden') && typeof window.renderFinancial === 'function') {
         try { window.renderFinancial(); } catch (eF) {}
       }
-    }
-  }
-  window.__teimosoSyncSeasonModeUI = syncSeasonModeUI;
-
-  /* 3. ABA FESTA UNIFICADA EM TEMPO REAL */
-  function isMyFam(item) {
-    if (!window.currentUser) return false;
-    if (window.currentUser.id && Number(item.athleteId) === Number(window.currentUser.id)) return true;
-    return Boolean(window.currentUser.name && normStr(item.athleteName) === normStr(window.currentUser.name));
-  }
-  function getFamilyEntries() {
-    var list = [];
-    (Array.isArray(window.athletes) ? window.athletes : []).forEach(function(a) {
-      if (!a || !a.family) return;
-      if (a.family.wife && a.family.wife.name && String(a.family.wife.name).trim()) {
-        var wn = String(a.family.wife.name).trim();
-        list.push({ key: a.id + '_w_' + normStr(wn), name: wn, relation: 'Esposa', athleteId: a.id, athleteName: a.name || 'Atleta' });
-      }
-      if (Array.isArray(a.family.children)) a.family.children.forEach(function(c, idx) {
-        if (c && c.name && String(c.name).trim()) {
-          var cn = String(c.name).trim();
-          list.push({ key: a.id + '_c_' + idx + '_' + normStr(cn), name: cn, relation: 'Filho(a)', athleteId: a.id, athleteName: a.name || 'Atleta' });
-        }
-      });
-    });
-    return list;
-  }
-  function showRaffleBanner(txt) {
-    var b = document.getElementById('teimosoRaffleBanner');
-    if (!b) {
-      b = document.createElement('div'); b.id = 'teimosoRaffleBanner';
-      b.className = 'bg-slate-900 border-2 border-emerald-400 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 max-w-md w-[92vw] text-xs font-bold';
-      b.innerHTML = '<i class="fa-solid fa-gift text-emerald-400 text-base shrink-0"></i><span id="teimosoRaffleBannerTxt"></span>';
-      document.body.appendChild(b);
-    }
-    var t = document.getElementById('teimosoRaffleBannerTxt'); if (t) t.textContent = txt;
-    b.classList.add('show'); clearTimeout(showRaffleBanner._t);
-    showRaffleBanner._t = setTimeout(function() { b.classList.remove('show'); }, 4200);
-  }
-  function syncLoggedInStateAndPartyRedirect() {
-    var logged = Boolean(window.currentUser);
-    if (document.body) document.body.classList.toggle('teimoso-logged-in', logged);
-    if (logged && window.partyRaffleState && window.partyRaffleState.enabled && !window.isAdmin) {
-      var sec = document.getElementById('tab-roulette');
-      if (sec && sec.classList.contains('hidden') && typeof window.switchTab === 'function') {
-        window.switchTab('roulette');
-        showRaffleBanner('Sorteio em andamento! Você foi direcionado para a aba FESTA.');
+      if (finSec && !finSec.classList.contains('hidden') && activeFinSubTab !== 'mensalidades') {
+        ensureFinancialSubNav(finSec); renderCaixaModule();
       }
     }
   }
@@ -8186,11 +8792,63 @@ try {
         syncSeasonModeUI();
         if (tab === 'roulette') renderPartyUnified();
         if (tab === 'reports') renderPartyThermometer();
-        if (tab === 'financial') { var fSec = document.getElementById('tab-financial'); if (fSec) { ensureFinancialSearchBar(fSec); applyFinancialSearchFilter(); } }
+        if (tab === 'financial') { var fSec = document.getElementById('tab-financial'); if (fSec) { ensureFinancialSubNav(fSec); ensureFinancialSearchBar(fSec); applyFinancialSearchFilter(); applyFinancialSubTabVisibility(); } }
         return r;
       };
       window.switchTab.__v2Hook = true;
     }
+    ['toggleMonthPaymentCheckbox', 'doubleClickSettleMonth'].forEach(function(fnName) {
+      if (typeof window[fnName] === 'function' && !window[fnName].__v2CaixaHook) {
+        var origFinPay = window[fnName];
+        window[fnName] = function(athId, mKey) {
+          var beforePaid = Boolean(window.financialPayments && window.financialPayments[athId] && window.financialPayments[athId][mKey] && window.financialPayments[athId][mKey].paid);
+          var res = origFinPay.apply(this, arguments);
+          try {
+            var afterObj = window.financialPayments && window.financialPayments[athId] && window.financialPayments[athId][mKey];
+            var afterPaid = Boolean(afterObj && afterObj.paid);
+            if (beforePaid !== afterPaid) {
+              var ath = Array.isArray(window.athletes) ? window.athletes.find(function(a) { return Number(a.id) === Number(athId); }) : null;
+              var yr = getSelectedSeasonYearNum();
+              var amt = (afterObj && Number(afterObj.amount) > 0) ? Number(afterObj.amount) : (ath && Number(ath.monthlyFee) > 0 ? Number(ath.monthlyFee) : 110);
+              syncFinancialAutoEntryToCaixa({
+                sourceKey: 'fin_' + yr + '_' + athId + '_' + String(mKey || '').toLowerCase(),
+                year: yr, paid: afterPaid, amount: amt, subCode: '09.001',
+                description: 'Mensalidade ' + String(mKey || '').toUpperCase() + '/' + yr + ' — ' + (ath ? ath.name : ('Atleta #' + athId))
+              });
+            }
+          } catch (eCx) {}
+          return res;
+        };
+        window[fnName].__v2CaixaHook = true;
+      }
+    });
+    ['toggleAbsenceFinePaid', 'settleAbsenceFine', 'payAbsenceFine', 'toggleFinePaid', 'markAbsenceFinePaid'].forEach(function(fnName) {
+      if (typeof window[fnName] === 'function' && !window[fnName].__v2CaixaFineHook) {
+        var origFine = window[fnName];
+        window[fnName] = function(athId, fineIdx) {
+          var arrB = (window.absenceFines && window.absenceFines[athId]) || [];
+          var beforePaid = Boolean(arrB[fineIdx] && arrB[fineIdx].paid);
+          var res = origFine.apply(this, arguments);
+          try {
+            var arrA = (window.absenceFines && window.absenceFines[athId]) || [];
+            var fObj = arrA[fineIdx];
+            var afterPaid = Boolean(fObj && fObj.paid);
+            if (fObj && beforePaid !== afterPaid) {
+              var ath = Array.isArray(window.athletes) ? window.athletes.find(function(a) { return Number(a.id) === Number(athId); }) : null;
+              var yr = getSelectedSeasonYearNum();
+              var amt = Number(fObj.paidAmount || fObj.totalAmount || fObj.amount || 30) || 30;
+              syncFinancialAutoEntryToCaixa({
+                sourceKey: 'fine_' + yr + '_' + athId + '_' + (fObj.date || fineIdx),
+                year: yr, paid: afterPaid, amount: amt, subCode: '09.002',
+                description: 'Multa Disciplinar (' + (fObj.date ? fmtDateBr(fObj.date) : 'Pelada') + ') — ' + (ath ? ath.name : ('Atleta #' + athId))
+              });
+            }
+          } catch (eFx) {}
+          return res;
+        };
+        window[fnName].__v2CaixaFineHook = true;
+      }
+    });
     ['changeSeasonYear', 'selectSeasonYear', 'switchSeasonYear'].forEach(function(fn) {
       if (typeof window[fn] === 'function' && !window[fn].__v2SeasonHook) {
         var origS = window[fn];
@@ -8219,8 +8877,10 @@ try {
   document.addEventListener('click', function(ev) {
     var partyEl = ev.target && ev.target.closest ? ev.target.closest('#tabBtn-roulette, #btnTogglePartyRaffleAdmin, #btnStartRoulette, #btnEditMyFamilyParty') : null;
     if (partyEl) { bindPartyUnifiedFunctions(); }
-    var finSearchHit = ev.target && ev.target.closest ? ev.target.closest('#teimosoFinSearchWrap') : null;
+    var finSearchHit = ev.target && ev.target.closest ? ev.target.closest('#teimosoFinSearchWrap, #teimosoFinSubNav') : null;
     if (finSearchHit) { return; }
+    var caixaHit = ev.target && ev.target.closest ? ev.target.closest('#teimosoCaixaContainer') : null;
+    if (caixaHit) { return; }
     if (isHistoricalSeasonView()) {
       var mainEl = document.querySelector('main');
       if (mainEl && mainEl.contains(ev.target)) {
