@@ -2369,6 +2369,8 @@
           window.showToast(`🎉 Temporada ${nextYear} iniciada! Você pode consultar ${currentYear} a qualquer momento no topo!`, "success");
         }
       );
+    
+      if (typeof window.__teimosoSyncSeasonModeUI === 'function') setTimeout(window.__teimosoSyncSeasonModeUI, 120);
     };
 
     window.resetAllSessionFilters = function() {
@@ -6771,7 +6773,7 @@
           : Object.values(window.absenceFines[athleteId] || {});
         let finesText = '';
         athleteFines.forEach(fine => {
-          if (fine && !fine.paid && fine.date >= (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? '2026-11-01' : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01')) {
+          if (fine && !fine.paid && fine.date >= (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? '2026-11-01' : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01')) {
             const fineDate = new Date(fine.date + 'T00:00:00');
             let daysPassed = Math.floor((now - fineDate) / (1000 * 60 * 60 * 24));
             if (daysPassed < 0 || isNaN(daysPassed)) daysPassed = 0;
@@ -6963,7 +6965,7 @@
   </script>
 
 
-<!-- TEIMOSO_UNIFIED_CLEAN_V5_START -->
+<!-- TEIMOSO_UNIFIED_CLEAN_V6_START -->
 <style>
   body.teimoso-logged-in #tabBtn-roulette,
   body.teimoso-logged-in #tabBtn-financial { display: flex !important; visibility: visible !important; }
@@ -7040,6 +7042,12 @@
   #tab-financial.teimoso-fin-readonly select:not([id*='filter']):not([id*='Filter']),
   #tab-financial.teimoso-fin-readonly textarea { pointer-events: none !important; opacity: 0.85; }
   #tab-financial.teimoso-fin-readonly .teimoso-fin-admin-only-hidden { display: none !important; }
+  /* Modo Histórico (Temporada Anterior - Apenas Pesquisa Aberto a Todos) */
+  body.teimoso-logged-in #seasonYearSelect, body.teimoso-logged-in #yearSelector, body.teimoso-logged-in select[id*='season'], body.teimoso-logged-in select[id*='Season'] { display: inline-flex !important; visibility: visible !important; }
+  body.teimoso-archive-readonly main input:not([type='search']):not([id*='search']):not([id*='Search']):not([id*='filter']):not([id*='Filter']),
+  body.teimoso-archive-readonly main textarea { pointer-events: none !important; opacity: 0.78; }
+  body.teimoso-archive-readonly main select:not([id*='filter']):not([id*='Filter']):not([id*='season']):not([id*='Season']):not([id*='year']):not([id*='Year']) { pointer-events: none !important; opacity: 0.78; }
+  body.teimoso-archive-readonly .teimoso-archive-hide { display: none !important; }
   html.teimoso-vision-forest, body.teimoso-vision-forest { background-color: #0b1914 !important; color: #e6f4ee !important; }
   body.teimoso-vision-forest header, body.teimoso-vision-forest footer, body.teimoso-vision-forest .bg-white, body.teimoso-vision-forest .bg-slate-50, body.teimoso-vision-forest .bg-slate-50\/60, body.teimoso-vision-forest .bg-slate-50\/95 { background-color: #11261e !important; color: #e6f4ee !important; }
   body.teimoso-vision-forest .bg-slate-100 { background-color: #0e2019 !important; color: #dceee6 !important; }
@@ -7451,6 +7459,277 @@ try {
     else { finSec.classList.remove('teimoso-fin-readonly'); }
   };
 
+  /* 2.5. TERMÔMETRO DAS FESTAS (META DE PRESENÇA NA ABA RELATÓRIOS) */
+  var PARTY_META_KEY = 'teimoso_party_min_presence_pct';
+  var partyThermoFilter = 'all';
+  function getPartyMetaPct() {
+    try { var v = parseInt(localStorage.getItem(PARTY_META_KEY), 10); if ([25,30,35,40,50].indexOf(v) !== -1) return v; } catch (e) {}
+    return 35;
+  }
+  function isPresentRecord(rec) {
+    return Boolean(rec && (rec.attended === true || (rec.status === 'CONFIRMADO' && rec.attended !== false)));
+  }
+  function computePartyThermometerData() {
+    var yr = (typeof window.getSelectedYearInt === 'function') ? window.getSelectedYearInt() : (new Date().getFullYear());
+    var nowD = new Date();
+    var todayStr = nowD.getFullYear() + '-' + String(nowD.getMonth() + 1).padStart(2, '0') + '-' + String(nowD.getDate()).padStart(2, '0');
+    var presMap = window.presences || {};
+    var realizedDates = Object.keys(presMap).filter(function(dStr) {
+      if (String(dStr).indexOf(yr + '-') !== 0) return false;
+      if (dStr > todayStr) return false;
+      var dayObj = presMap[dStr]; if (!dayObj || typeof dayObj !== 'object') return false;
+      return Object.keys(dayObj).some(function(k) { return isPresentRecord(dayObj[k]); });
+    }).sort();
+    var totalPeladas = realizedDates.length;
+    var metaPct = getPartyMetaPct();
+    var warnPct = Math.max(15, metaPct - 15);
+    var minNeeded = totalPeladas > 0 ? Math.ceil((totalPeladas * metaPct) / 100) : 0;
+    var list = (Array.isArray(window.athletes) ? window.athletes : []).filter(function(a) { return a && !a.isSuspended; }).map(function(a) {
+      var count = 0, justCount = 0;
+      realizedDates.forEach(function(dStr) {
+        var rec = presMap[dStr] && presMap[dStr][a.id];
+        if (isPresentRecord(rec)) count++;
+        else if (rec && rec.status === 'JUSTIFICADO') justCount++;
+      });
+      var pct = totalPeladas > 0 ? (count / totalPeladas) * 100 : 0;
+      var missing = Math.max(0, minNeeded - count);
+      var tier = (totalPeladas === 0 || pct >= metaPct) ? 'ok' : (pct >= warnPct ? 'warn' : 'low');
+      return { id: a.id, name: a.name || 'Atleta', position: a.position || '', count: count, justCount: justCount, pct: pct, missing: missing, tier: tier };
+    }).sort(function(a, b) {
+      if (b.count !== a.count) return b.count - a.count;
+      return String(a.name).localeCompare(String(b.name), 'pt-BR', { sensitivity: 'base' });
+    });
+    return { year: yr, totalPeladas: totalPeladas, metaPct: metaPct, warnPct: warnPct, minNeeded: minNeeded, list: list };
+  }
+  window.setPartyThermoFilter = function(f) { partyThermoFilter = f || 'all'; renderPartyThermometer(); };
+  window.setPartyThermoMetaPct = function(val) {
+    var n = parseInt(val, 10);
+    if ([25,30,35,40,50].indexOf(n) !== -1) { try { localStorage.setItem(PARTY_META_KEY, String(n)); } catch (e) {} }
+    renderPartyThermometer();
+  };
+  window.copyPartyThermoWhatsapp = function() {
+    var d = computePartyThermometerData();
+    var okList = d.list.filter(function(x) { return x.tier === 'ok'; });
+    var warnList = d.list.filter(function(x) { return x.tier === 'warn'; });
+    var lowList = d.list.filter(function(x) { return x.tier === 'low'; });
+    var txt = '🌡️ *TERMÔMETRO DAS FESTAS ' + d.year + ' — TEIMOSO F.C.C.*\n';
+    txt += '📊 Peladas realizadas: *' + d.totalPeladas + '* | Meta mínima: *' + d.metaPct + '% (' + d.minNeeded + ' peladas)*\n\n';
+    txt += '✅ *GARANTIDOS NAS 2 FESTAS (' + okList.length + '):*\n';
+    if (okList.length === 0) txt += '_Nenhum ainda_\n';
+    else okList.forEach(function(a, i) { var med = i === 0 ? '🥇 ' : (i === 1 ? '🥈 ' : (i === 2 ? '🥉 ' : '• ')); txt += med + a.name + ' — ' + a.count + '/' + d.totalPeladas + ' (' + a.pct.toFixed(0) + '%)\n'; });
+    txt += '\n⚠️ *ZONA DE ATENÇÃO (' + d.warnPct + '% a ' + (d.metaPct - 1) + '% — ' + warnList.length + '):*\n';
+    if (warnList.length === 0) txt += '_Nenhum_\n';
+    else warnList.forEach(function(a) { txt += '• ' + a.name + ' — ' + a.count + '/' + d.totalPeladas + ' (' + a.pct.toFixed(0) + '% • faltam ' + a.missing + ')\n'; });
+    txt += '\n❌ *ABAIXO DO MÍNIMO (< ' + d.warnPct + '% — ' + lowList.length + '):*\n';
+    if (lowList.length === 0) txt += '_Nenhum_\n';
+    else lowList.forEach(function(a) { txt += '• ' + a.name + ' — ' + a.count + '/' + d.totalPeladas + ' (' + a.pct.toFixed(0) + '% • faltam ' + a.missing + ')\n'; });
+    txt += '\n_Lembrando: presença na resenha conta! Faltas justificadas isentam da multa, mas não contam presença. Requer financeiro em dia._';
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) { if (typeof window.showToast === 'function') window.showToast('Resumo do Termômetro copiado p/ WhatsApp!', 'success'); return; }
+    } catch (e) {}
+    window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(txt), '_blank');
+  };
+  function renderPartyThermometer() {
+    var repSec = document.getElementById('tab-reports'); if (!repSec) return;
+    var box = document.getElementById('teimosoPartyThermometerBox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'teimosoPartyThermometerBox';
+      box.className = 'bg-white border-2 border-emerald-200 rounded-3xl p-4 sm:p-6 shadow-sm space-y-4 mb-6';
+      repSec.insertBefore(box, repSec.firstChild);
+    }
+    var d = computePartyThermometerData();
+    var okCount = d.list.filter(function(x) { return x.tier === 'ok'; }).length;
+    var warnCount = d.list.filter(function(x) { return x.tier === 'warn'; }).length;
+    var lowCount = d.list.filter(function(x) { return x.tier === 'low'; }).length;
+    var loggedAth = getLoggedAth();
+    var myRow = loggedAth ? d.list.find(function(x) { return Number(x.id) === Number(loggedAth.id); }) : null;
+    var filtered = partyThermoFilter === 'all' ? d.list : d.list.filter(function(x) { return x.tier === partyThermoFilter; });
+
+    var metaControlHtml = window.isAdmin
+      ? '<div class="flex items-center gap-2 flex-wrap"><label class="text-[10px] font-black uppercase text-slate-500">Meta:</label><select onchange="setPartyThermoMetaPct(this.value)" class="bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-black text-slate-800 cursor-pointer">' + [25,30,35,40,50].map(function(v) { return '<option value="' + v + '"' + (v === d.metaPct ? ' selected' : '') + '>' + v + '%</option>'; }).join('') + '</select><button type="button" onclick="copyPartyThermoWhatsapp()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-black uppercase flex items-center gap-1.5 cursor-pointer shadow-sm"><i class="fa-brands fa-whatsapp text-sm"></i> Copiar p/ Grupo</button></div>'
+      : '<span class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-black uppercase">Meta: ' + d.metaPct + '% (' + d.minNeeded + ' peladas)</span>';
+
+    var myCardHtml = '';
+    if (myRow) {
+      var myBarColor = myRow.tier === 'ok' ? 'bg-emerald-500' : (myRow.tier === 'warn' ? 'bg-amber-500' : 'bg-rose-500');
+      var myBadge = myRow.tier === 'ok'
+        ? '<span class="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-black uppercase"><i class="fa-solid fa-check mr-1"></i> Garantido nas 2 Festas</span>'
+        : (myRow.tier === 'warn'
+            ? '<span class="px-2.5 py-1 rounded-full bg-amber-500 text-white text-[10px] font-black uppercase"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Zona de Atenção • Faltam ' + myRow.missing + '</span>'
+            : '<span class="px-2.5 py-1 rounded-full bg-rose-600 text-white text-[10px] font-black uppercase"><i class="fa-solid fa-xmark mr-1"></i> Abaixo do Mínimo • Faltam ' + myRow.missing + '</span>');
+      myCardHtml = '<div class="bg-emerald-50/70 border-2 border-emerald-400 rounded-2xl p-3.5 sm:p-4 space-y-2">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<div class="text-xs font-black uppercase text-emerald-900"><i class="fa-solid fa-user-check text-emerald-600 mr-1.5"></i> Seu Termômetro: ' + escHtml(myRow.name) + '</div>' + myBadge +
+        '</div>' +
+        '<div class="w-full h-3 bg-white border border-emerald-200 rounded-full overflow-hidden"><div class="h-full ' + myBarColor + ' rounded-full transition-all" style="width:' + Math.min(100, Math.round(myRow.pct)) + '%"></div></div>' +
+        '<div class="flex items-center justify-between text-[11px] font-bold text-slate-600"><span>' + myRow.count + ' de ' + d.totalPeladas + ' peladas realizadas (' + myRow.pct.toFixed(1) + '%)</span><span>Mínimo atual: ' + d.minNeeded + ' peladas (' + d.metaPct + '%)</span></div>' +
+      '</div>';
+    }
+
+    var rowsHtml = filtered.length === 0
+      ? '<div class="text-xs text-slate-400 font-bold text-center py-6">Nenhum atleta nesta faixa.</div>'
+      : filtered.map(function(a) {
+          var rankIdx = d.list.indexOf(a);
+          var medal = (rankIdx === 0 && a.count > 0) ? '🥇 ' : ((rankIdx === 1 && a.count > 0) ? '🥈 ' : ((rankIdx === 2 && a.count > 0) ? '🥉 ' : ''));
+          var barCls = a.tier === 'ok' ? 'bg-emerald-500' : (a.tier === 'warn' ? 'bg-amber-500' : 'bg-rose-500');
+          var pill = a.tier === 'ok'
+            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-black uppercase shrink-0">Garantido</span>'
+            : (a.tier === 'warn'
+                ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-black uppercase shrink-0">Faltam ' + a.missing + '</span>'
+                : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-black uppercase shrink-0">Faltam ' + a.missing + '</span>');
+          var isMe = loggedAth && Number(loggedAth.id) === Number(a.id);
+          var justTxt = a.justCount > 0 ? ' &bull; ' + a.justCount + ' just.' : '';
+          return '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl border ' + (isMe ? 'bg-emerald-50/70 border-emerald-400' : 'bg-slate-50/80 border-slate-200') + '">' +
+            '<div class="flex items-center justify-between sm:justify-start gap-2 min-w-0 sm:w-56">' +
+              '<span class="text-xs font-black text-slate-800 truncate">' + medal + escHtml(a.name) + (isMe ? ' <span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] uppercase">VOCÊ</span>' : '') + '</span>' +
+            '</div>' +
+            '<div class="flex-1 flex items-center gap-2.5">' +
+              '<div class="flex-1 h-2.5 bg-slate-200 rounded-full overflow-hidden"><div class="h-full ' + barCls + ' rounded-full" style="width:' + Math.min(100, Math.round(a.pct)) + '%"></div></div>' +
+              '<span class="text-[11px] font-black text-slate-700 w-24 text-right shrink-0">' + a.count + '/' + d.totalPeladas + ' (' + a.pct.toFixed(0) + '%)</span>' +
+            '</div>' +
+            '<div class="flex items-center justify-between sm:justify-end gap-2 sm:w-36">' +
+              '<span class="text-[10px] font-semibold text-slate-400">' + justTxt.replace(/^ &bull; /, '') + '</span>' + pill +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+    function fBtnCls(key, activeStyle) {
+      return partyThermoFilter === key ? activeStyle + ' ring-2 ring-offset-1 cursor-pointer' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600 cursor-pointer';
+    }
+
+    box.innerHTML = '<div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">' +
+        '<div><h3 class="text-sm sm:text-base font-black text-slate-800 uppercase tracking-wide flex items-center gap-2"><i class="fa-solid fa-temperature-three-quarters text-emerald-600 text-lg"></i> Termômetro das Festas — ' + d.year + '</h3>' +
+        '<p class="text-[11px] text-slate-500 font-medium mt-0.5">Peladas realizadas no ano: <strong class="text-slate-800">' + d.totalPeladas + '</strong> &bull; Meta mínima para as 2 festas: <strong class="text-emerald-700">' + d.metaPct + '% (' + d.minNeeded + ' peladas)</strong></p></div>' +
+        metaControlHtml +
+      '</div>' +
+      myCardHtml +
+      '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">' +
+        '<button type="button" onclick="setPartyThermoFilter(\'all\')" class="p-2.5 rounded-2xl border text-left transition-all ' + fBtnCls('all', 'bg-slate-800 border-slate-700 text-white ring-slate-400') + '"><div class="text-[10px] font-black uppercase opacity-80">Todos</div><div class="text-lg font-black">' + d.list.length + '</div></button>' +
+        '<button type="button" onclick="setPartyThermoFilter(\'ok\')" class="p-2.5 rounded-2xl border text-left transition-all ' + fBtnCls('ok', 'bg-emerald-600 border-emerald-500 text-white ring-emerald-400') + '"><div class="text-[10px] font-black uppercase opacity-90">✅ Garantidos (≥' + d.metaPct + '%)</div><div class="text-lg font-black">' + okCount + '</div></button>' +
+        '<button type="button" onclick="setPartyThermoFilter(\'warn\')" class="p-2.5 rounded-2xl border text-left transition-all ' + fBtnCls('warn', 'bg-amber-500 border-amber-400 text-white ring-amber-300') + '"><div class="text-[10px] font-black uppercase opacity-90">⚠️ Atenção (' + d.warnPct + '–' + (d.metaPct - 1) + '%)</div><div class="text-lg font-black">' + warnCount + '</div></button>' +
+        '<button type="button" onclick="setPartyThermoFilter(\'low\')" class="p-2.5 rounded-2xl border text-left transition-all ' + fBtnCls('low', 'bg-rose-600 border-rose-500 text-white ring-rose-400') + '"><div class="text-[10px] font-black uppercase opacity-90">❌ Abaixo (&lt;' + d.warnPct + '%)</div><div class="text-lg font-black">' + lowCount + '</div></button>' +
+      '</div>' +
+      '<div class="space-y-1.5 max-h-96 overflow-y-auto pr-1">' + rowsHtml + '</div>' +
+      '<p class="text-[10px] text-slate-500 font-medium leading-relaxed border-t border-slate-100 pt-2.5"><i class="fa-solid fa-circle-info text-emerald-600 mr-1"></i> <strong>Regra:</strong> Comparecer à resenha conta presença normalmente. Faltas justificadas isentam da multa, mas não contam para o mínimo das festas. A participação também exige <strong>financeiro em dia</strong>.</p>';
+  }
+  window.renderPartyThermometer = renderPartyThermometer;
+
+  /* 2.6. TEMPORADA ATUAL (2027+) & HISTÓRICO SOMENTE PESQUISA ABERTO A TODOS */
+  var lastRenderedSeasonKey = '';
+  function findSeasonSelectEl() {
+    return document.getElementById('seasonYearSelect') || document.getElementById('yearSelector') || document.querySelector('select[onchange*="Season"], select[onchange*="Year"], select[id*="season"], select[id*="Season"]');
+  }
+  function getActiveSeasonYearNum() {
+    if (window.activeSeasonYear && !isNaN(Number(window.activeSeasonYear))) return Number(window.activeSeasonYear);
+    if (window.currentSeasonYear && !isNaN(Number(window.currentSeasonYear))) return Number(window.currentSeasonYear);
+    var sel = findSeasonSelectEl();
+    if (sel && sel.options && sel.options.length > 0) {
+      var maxY = 0;
+      for (var i = 0; i < sel.options.length; i++) {
+        var v = parseInt(sel.options[i].value, 10);
+        if (!isNaN(v) && v > maxY) maxY = v;
+      }
+      if (maxY >= 2026) return maxY;
+    }
+    return (typeof window.getSelectedYearInt === 'function') ? Number(window.getSelectedYearInt()) : new Date().getFullYear();
+  }
+  function getSelectedSeasonYearNum() {
+    if (typeof window.getSelectedYearInt === 'function') return Number(window.getSelectedYearInt());
+    var sel = findSeasonSelectEl();
+    if (sel && sel.value && !isNaN(parseInt(sel.value, 10))) return parseInt(sel.value, 10);
+    return getActiveSeasonYearNum();
+  }
+  function isHistoricalSeasonView() {
+    if (typeof window.isViewingArchivedSeason === 'function' && window.isViewingArchivedSeason()) return true;
+    var act = getActiveSeasonYearNum();
+    var cur = getSelectedSeasonYearNum();
+    return Boolean(act && cur && cur < act);
+  }
+  window.jumpBackToCurrentSeason = function() {
+    var act = getActiveSeasonYearNum();
+    var sel = findSeasonSelectEl();
+    if (sel) {
+      sel.value = String(act);
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    if (typeof window.changeSeasonYear === 'function') window.changeSeasonYear(String(act));
+    else if (typeof window.selectSeasonYear === 'function') window.selectSeasonYear(String(act));
+    else if (typeof window.switchSeasonYear === 'function') window.switchSeasonYear(String(act));
+    setTimeout(syncSeasonModeUI, 60);
+  };
+  function ensureSeasonSelectorOpenToAll() {
+    if (!window.currentUser) return;
+    var sel = findSeasonSelectEl();
+    if (!sel) return;
+    sel.classList.remove('hidden');
+    sel.disabled = false;
+    if (sel.parentElement && sel.parentElement.classList.contains('hidden')) {
+      sel.parentElement.classList.remove('hidden');
+    }
+    var act = getActiveSeasonYearNum();
+    for (var i = 0; i < sel.options.length; i++) {
+      var opt = sel.options[i];
+      var yr = parseInt(opt.value, 10);
+      if (isNaN(yr)) continue;
+      if (yr === act) opt.textContent = 'Temporada ' + yr + ' (Atual)';
+      else if (yr < act) opt.textContent = 'Histórico ' + yr + ' (Pesquisa)';
+    }
+    if (!sel.__teimosoSeasonSyncBound) {
+      sel.addEventListener('change', function() {
+        window.__teimosoFinRenderedOnce = false;
+        window.__teimosoAllowFinRefreshOnce = true;
+        setTimeout(syncSeasonModeUI, 40);
+      });
+      sel.__teimosoSeasonSyncBound = true;
+    }
+  }
+  function syncSeasonModeUI() {
+    ensureSeasonSelectorOpenToAll();
+    var isHist = isHistoricalSeasonView();
+    var selYr = getSelectedSeasonYearNum();
+    var actYr = getActiveSeasonYearNum();
+    if (document.body) document.body.classList.toggle('teimoso-archive-readonly', isHist);
+
+    /* Faixa fixa de aviso do Modo Histórico no topo do conteúdo principal */
+    var mainEl = document.querySelector('main');
+    var banner = document.getElementById('teimosoArchiveBanner');
+    if (isHist && window.currentUser && mainEl) {
+      if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'teimosoArchiveBanner';
+        banner.className = 'mb-4 rounded-2xl bg-amber-50 border-2 border-amber-400 px-4 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5';
+        mainEl.insertBefore(banner, mainEl.firstChild);
+      }
+      banner.innerHTML = '<div class="flex items-center gap-2.5 text-amber-950 text-xs font-bold"><i class="fa-solid fa-clock-rotate-left text-amber-600 text-base shrink-0"></i><span><strong>MODO HISTÓRICO (' + selYr + ')</strong> — Aberto para pesquisa de todos. Alterações e lançamentos ficam bloqueados neste ano.</span></div>' +
+        '<button type="button" onclick="jumpBackToCurrentSeason()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-black uppercase tracking-wider shrink-0 cursor-pointer shadow-sm"><i class="fa-solid fa-arrow-right mr-1"></i> Ir para ' + actYr + ' (Atual)</button>';
+      banner.classList.remove('hidden');
+    } else if (banner) {
+      banner.classList.add('hidden');
+    }
+
+    /* Re-renderiza Termômetro e Financeiro quando o ano selecionado muda */
+    var keyNow = String(selYr) + '|' + (isHist ? 'H' : 'A');
+    if (keyNow !== lastRenderedSeasonKey) {
+      lastRenderedSeasonKey = keyNow;
+      window.__teimosoFinRenderedOnce = false;
+      window.__teimosoAllowFinRefreshOnce = true;
+      var repSec = document.getElementById('tab-reports');
+      if (repSec && !repSec.classList.contains('hidden')) renderPartyThermometer();
+      var finSec = document.getElementById('tab-financial');
+      if (finSec && !finSec.classList.contains('hidden') && typeof window.renderFinancial === 'function') {
+        try { window.renderFinancial(); } catch (eF) {}
+      }
+    }
+  }
+  window.__teimosoSyncSeasonModeUI = syncSeasonModeUI;
+
   /* 3. ABA FESTA UNIFICADA EM TEMPO REAL */
   function isMyFam(item) {
     if (!window.currentUser) return false;
@@ -7699,7 +7978,7 @@ try {
       var origLogin = window.performLogin;
       window.performLogin = function() {
         var r = origLogin.apply(this, arguments);
-        setTimeout(syncLoggedInStateAndPartyRedirect, 60);
+        setTimeout(function() { syncLoggedInStateAndPartyRedirect(); syncSeasonModeUI(); }, 60);
         return r;
       };
       window.performLogin.__v2Hook = true;
@@ -7716,6 +7995,7 @@ try {
     if (typeof window.setPresenceStatus === 'function' && !window.setPresenceStatus.__v2Shield) {
       var origSetPres = window.setPresenceStatus;
       window.setPresenceStatus = function(athleteId, newStatus) {
+        if (isHistoricalSeasonView()) { if (typeof window.showToast === 'function') window.showToast('Modo Histórico (' + getSelectedSeasonYearNum() + '): apenas consulta!', 'error'); return; }
         if (!navigator.onLine) { if (typeof window.showToast === 'function') window.showToast('Sem internet! Confirmação bloqueada.', 'error'); return; }
         if (Date.now() - lastTrustedHumanMs > 4000) { console.warn('[Blindagem] Bloqueado disparo automático em setPresenceStatus:', athleteId, newStatus); return; }
         return origSetPres.apply(this, arguments);
@@ -7781,17 +8061,56 @@ try {
         bindPartyUnifiedFunctions();
         var r = origSw.apply(this, arguments);
         if (document.body) document.body.classList.toggle('teimoso-logged-in', Boolean(window.currentUser));
+        syncSeasonModeUI();
         if (tab === 'roulette') renderPartyUnified();
+        if (tab === 'reports') renderPartyThermometer();
         return r;
       };
       window.switchTab.__v2Hook = true;
     }
+    ['changeSeasonYear', 'selectSeasonYear', 'switchSeasonYear'].forEach(function(fn) {
+      if (typeof window[fn] === 'function' && !window[fn].__v2SeasonHook) {
+        var origS = window[fn];
+        window[fn] = function() {
+          window.__teimosoFinRenderedOnce = false;
+          window.__teimosoAllowFinRefreshOnce = true;
+          var r = origS.apply(this, arguments);
+          setTimeout(syncSeasonModeUI, 30);
+          return r;
+        };
+        window[fn].__v2SeasonHook = true;
+      }
+    });
+    if (typeof window.renderReports === 'function' && !window.renderReports.__v2ThermoHook) {
+      var origRep = window.renderReports;
+      window.renderReports = function() {
+        var r = origRep.apply(this, arguments);
+        renderPartyThermometer();
+        return r;
+      };
+      window.renderReports.__v2ThermoHook = true;
+    }
   }
 
-  /* Permite abrir/fechar cards e clicar nos 4 cards de filtro do Financeiro para atletas comuns */
+  /* Permite abrir/fechar cards e clicar nos 4 cards de filtro do Financeiro para atletas comuns; bloqueia edições no Modo Histórico */
   document.addEventListener('click', function(ev) {
     var partyEl = ev.target && ev.target.closest ? ev.target.closest('#tabBtn-roulette, #btnTogglePartyRaffleAdmin, #btnStartRoulette, #btnEditMyFamilyParty') : null;
     if (partyEl) { bindPartyUnifiedFunctions(); }
+    if (isHistoricalSeasonView()) {
+      var mainEl = document.querySelector('main');
+      if (mainEl && mainEl.contains(ev.target)) {
+        var clickedBtn = ev.target.closest ? ev.target.closest('button, [onclick]') : null;
+        if (clickedBtn) {
+          var ocH = String(clickedBtn.getAttribute('onclick') || '');
+          var isAllowedHist = /(jumpBackToCurrentSeason|toggleFinancialAccordion|setFinancialFilter|filterFinancial|setPartyThermoFilter|switchTab|close|Modal|copy|export|print|toggle|view|openPhoto)/i.test(ocH) && !/(togglePartyRaffle|toggleMonthPayment|toggleAlways|toggleActualAttendance|delete|remove|save|setPresence|settle|fine|quitar|estornar|addGoal|vote|submit)/i.test(ocH);
+          if (!isAllowedHist) {
+            ev.preventDefault(); ev.stopPropagation();
+            if (typeof window.showToast === 'function') window.showToast('Modo Histórico (' + getSelectedSeasonYearNum() + '): apenas para pesquisa. Volte para ' + getActiveSeasonYearNum() + ' para editar.', 'error');
+            return;
+          }
+        }
+      }
+    }
     var finSec = document.getElementById('tab-financial');
     if (!finSec || !finSec.contains(ev.target) || isFinEditor()) return;
     var filterCard = ev.target.closest ? ev.target.closest('[onclick*="setFinancialFilter"]') : null;
@@ -7805,7 +8124,7 @@ try {
   }, true);
 
   document.addEventListener('DOMContentLoaded', installUnifiedHooks);
-  window.addEventListener('load', function() { installUnifiedHooks(); if (document.getElementById('tab-roulette') && !document.getElementById('tab-roulette').classList.contains('hidden')) renderPartyUnified(); });
+  window.addEventListener('load', function() { installUnifiedHooks(); syncSeasonModeUI(); if (document.getElementById('tab-roulette') && !document.getElementById('tab-roulette').classList.contains('hidden')) renderPartyUnified(); if (document.getElementById('tab-reports') && !document.getElementById('tab-reports').classList.contains('hidden')) renderPartyThermometer(); });
   var tries = 0;
   var boot = setInterval(function() {
     tries++; installUnifiedHooks();
@@ -7813,6 +8132,6 @@ try {
   }, 200);
 })();
 </script>
-<!-- TEIMOSO_UNIFIED_CLEAN_V5_END -->
+<!-- TEIMOSO_UNIFIED_CLEAN_V6_END -->
 </body>
 </html>
