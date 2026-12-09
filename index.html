@@ -2719,6 +2719,8 @@
     
     
     
+    
+    
     window.__teimosoSanitizeFirestore = function(obj) {
       try {
         return JSON.parse(JSON.stringify(obj, function(k, v) { return (v === undefined || (typeof v === 'number' && !isFinite(v))) ? null : v; }));
@@ -6839,7 +6841,7 @@
           : Object.values(window.absenceFines[athleteId] || {});
         let finesText = '';
         athleteFines.forEach(fine => {
-          if (fine && !fine.paid && fine.date >= (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? '2026-11-01' : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01')) {
+          if (fine && !fine.paid && fine.date >= (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? '2026-11-01' : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01')) {
             const fineDate = new Date(fine.date + 'T00:00:00');
             let daysPassed = Math.floor((now - fineDate) / (1000 * 60 * 60 * 24));
             if (daysPassed < 0 || isNaN(daysPassed)) daysPassed = 0;
@@ -7105,8 +7107,27 @@
   #tab-financial.teimoso-fin-readonly select:not([id*='filter']):not([id*='Filter']),
   #tab-financial.teimoso-fin-readonly textarea { pointer-events: none !important; opacity: 0.85; }
   #tab-financial.teimoso-fin-readonly .teimoso-fin-admin-only-hidden { display: none !important; }
-  /* Submenu Mobile Compacto (Pílulas em 1 linha) EXCLUSIVO dos botões internos da aba FINANCEIRO */
+  /* Menu Mobile Compacto (1 linha + nomes abreviados) EXCLUSIVO quando estiver na aba FINANCEIRO no smartphone */
   @media (max-width: 767px) {
+    body.teimoso-fin-tab-active header nav {
+      display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important;
+      gap: 6px !important; padding: 4px 2px !important;
+      -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    }
+    body.teimoso-fin-tab-active header nav::-webkit-scrollbar { display: none; }
+    body.teimoso-fin-tab-active header nav button[id^='tabBtn-'] {
+      flex: 0 0 auto !important; flex-direction: row !important; align-items: center !important; justify-content: center !important;
+      gap: 6px !important; width: auto !important; min-width: fit-content !important; height: auto !important; min-height: 0 !important;
+      padding: 6px 11px !important; border-radius: 9999px !important; white-space: nowrap !important;
+    }
+    body.teimoso-fin-tab-active header nav button[id^='tabBtn-'] > *:first-child {
+      width: 20px !important; height: 20px !important; min-width: 20px !important; margin: 0 !important; padding: 0 !important;
+      flex-shrink: 0 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; font-size: 10px !important;
+    }
+    body.teimoso-fin-tab-active header nav button[id^='tabBtn-'] > *:not(:first-child) {
+      position: static !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important;
+      font-size: 11px !important; line-height: 1.1 !important; white-space: nowrap !important; overflow: visible !important;
+    }
     #teimosoFinSubNav {
       display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important;
       gap: 6px !important; padding: 6px !important; border-radius: 1rem !important; margin-bottom: 0.75rem !important;
@@ -7501,6 +7522,33 @@ try {
 
   /* 2. FINANCEIRO OFICIAL (SOMENTE VISUALIZAÇÃO PARA ATLETAS + LOGADO EM 1º + A-Z + PESQUISA) */
   var teimosoFinSearchQuery = '';
+  var FIN_MOBILE_NAV_ABBR = {
+    'tabBtn-presence': 'Pres.', 'tabBtn-birthdays': 'Níver', 'tabBtn-draw': 'Sorteio',
+    'tabBtn-financial': 'Financ.', 'tabBtn-reports': 'Relat.', 'tabBtn-stats': 'Artilh.',
+    'tabBtn-consecutive': 'Pendur.', 'tabBtn-rules': 'Regras', 'tabBtn-photos': 'Fotos', 'tabBtn-roulette': 'Festa'
+  };
+  function syncMobileFinancialNavMode(activeTabName) {
+    var finSec = document.getElementById('tab-financial');
+    var isFin = (activeTabName === 'financial') || Boolean(activeTabName === undefined && finSec && !finSec.classList.contains('hidden'));
+    if (document.body) document.body.classList.toggle('teimoso-fin-tab-active', isFin);
+    var isMobile = window.innerWidth <= 767;
+    var shouldAbbr = isFin && isMobile;
+    var navBtns = document.querySelectorAll('header nav button[id^="tabBtn-"]');
+    for (var i = 0; i < navBtns.length; i++) {
+      var btn = navBtns[i];
+      var labelEl = btn.querySelector('span:last-of-type') || btn.lastElementChild;
+      if (!labelEl || labelEl.tagName === 'I') continue;
+      if (!labelEl.dataset.teimosoOrigLabel) labelEl.dataset.teimosoOrigLabel = String(labelEl.textContent || '').trim();
+      labelEl.textContent = (shouldAbbr && FIN_MOBILE_NAV_ABBR[btn.id]) ? FIN_MOBILE_NAV_ABBR[btn.id] : labelEl.dataset.teimosoOrigLabel;
+    }
+    if (shouldAbbr) {
+      var finBtn = document.getElementById('tabBtn-financial');
+      if (finBtn && typeof finBtn.scrollIntoView === 'function') {
+        setTimeout(function() { try { finBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) {} }, 40);
+      }
+    }
+  }
+  window.addEventListener('resize', function() { syncMobileFinancialNavMode(); });
   function ensureFinancialSearchBar(finSec) {
     if (!finSec) return;
     var existing = document.getElementById('teimosoFinSearchWrap');
@@ -8957,6 +9005,7 @@ try {
         bindPartyUnifiedFunctions();
         var r = origSw.apply(this, arguments);
         if (document.body) document.body.classList.toggle('teimoso-logged-in', Boolean(window.currentUser));
+        syncMobileFinancialNavMode(tab);
         syncSeasonModeUI();
         if (tab === 'roulette') renderPartyUnified();
         if (tab === 'reports') renderPartyThermometer();
@@ -9080,7 +9129,7 @@ try {
   }, true);
 
   document.addEventListener('DOMContentLoaded', installUnifiedHooks);
-  window.addEventListener('load', function() { installUnifiedHooks(); syncSeasonModeUI(); if (document.getElementById('tab-roulette') && !document.getElementById('tab-roulette').classList.contains('hidden')) renderPartyUnified(); if (document.getElementById('tab-reports') && !document.getElementById('tab-reports').classList.contains('hidden')) renderPartyThermometer(); });
+  window.addEventListener('load', function() { installUnifiedHooks(); syncSeasonModeUI(); syncMobileFinancialNavMode(); if (document.getElementById('tab-roulette') && !document.getElementById('tab-roulette').classList.contains('hidden')) renderPartyUnified(); if (document.getElementById('tab-reports') && !document.getElementById('tab-reports').classList.contains('hidden')) renderPartyThermometer(); });
   var tries = 0;
   var boot = setInterval(function() {
     tries++; installUnifiedHooks();
