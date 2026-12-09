@@ -2715,6 +2715,8 @@
     
     
     
+    
+    
     window.__teimosoSanitizeFirestore = function(obj) {
       try {
         return JSON.parse(JSON.stringify(obj, function(k, v) { return (v === undefined || (typeof v === 'number' && !isFinite(v))) ? null : v; }));
@@ -6835,7 +6837,7 @@
           : Object.values(window.absenceFines[athleteId] || {});
         let finesText = '';
         athleteFines.forEach(fine => {
-          if (fine && !fine.paid && fine.date >= (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? '2026-11-01' : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01')) {
+          if (fine && !fine.paid && fine.date >= (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? '2026-11-01' : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01')) {
             const fineDate = new Date(fine.date + 'T00:00:00');
             let daysPassed = Math.floor((now - fineDate) / (1000 * 60 * 60 * 24));
             if (daysPassed < 0 || isNaN(daysPassed)) daysPassed = 0;
@@ -7109,25 +7111,28 @@
     }
     body.teimoso-fin-tab-active .teimoso-main-nav::-webkit-scrollbar { display: none; }
     body.teimoso-fin-tab-active .teimoso-main-nav > button {
-      flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; min-height: 0 !important;
+      flex: 0 0 auto !important; width: auto !important; max-width: none !important; min-width: 0 !important; min-height: 0 !important;
       display: inline-flex !important; flex-direction: row !important; align-items: center !important; justify-content: center !important;
-      gap: 6px !important; padding: 6px 11px !important; border-radius: 9999px !important; white-space: nowrap !important;
+      gap: 5px !important; padding: 5px 10px !important; border-radius: 9999px !important; white-space: nowrap !important;
     }
-    body.teimoso-fin-tab-active .teimoso-main-nav > button > div,
+    body.teimoso-fin-tab-active .teimoso-main-nav > button > div:first-child,
     body.teimoso-fin-tab-active .teimoso-main-nav > button > span:first-child:not(:last-child) {
-      width: 22px !important; height: 22px !important; min-width: 22px !important; margin: 0 !important;
-      display: inline-flex !important; align-items: center !important; justify-content: center !important; font-size: 11px !important;
+      flex: 0 0 auto !important; width: 20px !important; height: 20px !important; min-width: 20px !important; margin: 0 !important;
+      display: inline-flex !important; align-items: center !important; justify-content: center !important; font-size: 10px !important;
     }
-    body.teimoso-fin-tab-active .teimoso-main-nav > button i { font-size: 11px !important; margin: 0 !important; }
-    body.teimoso-fin-tab-active .teimoso-main-nav > button span { font-size: 11px !important; line-height: 1.1 !important; margin: 0 !important; }
+    body.teimoso-fin-tab-active .teimoso-main-nav > button > :last-child:not(:first-child) {
+      flex: 0 0 auto !important; width: auto !important; height: auto !important; min-width: 0 !important; max-width: none !important;
+      margin: 0 !important; padding: 0 !important; font-size: 10px !important; line-height: 1.1 !important; white-space: nowrap !important;
+    }
+    body.teimoso-fin-tab-active .teimoso-main-nav > button i { font-size: 10px !important; margin: 0 !important; }
     #teimosoFinSubNav {
       display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important;
-      gap: 6px !important; padding: 6px !important; border-radius: 1rem !important; margin-bottom: 0.75rem !important;
+      gap: 5px !important; padding: 5px !important; border-radius: 1rem !important; margin-bottom: 0.75rem !important;
       -webkit-overflow-scrolling: touch; scrollbar-width: none;
     }
     #teimosoFinSubNav::-webkit-scrollbar { display: none; }
     #teimosoFinSubNav > button {
-      flex: 0 0 auto !important; min-width: auto !important; padding: 7px 12px !important;
+      flex: 0 0 auto !important; width: auto !important; min-width: auto !important; padding: 6px 10px !important;
       border-radius: 9999px !important; font-size: 10px !important; white-space: nowrap !important;
     }
   }
@@ -7613,34 +7618,61 @@ try {
     }
     if (!parent || items.length < 2) return;
     var sorted = items.slice().sort(function(a, b) {
-      var aS = (loggedId !== null && a.id === loggedId) ? 0 : 1, bS = (loggedId !== null && b.id === loggedId) ? 0 : 1;
-      return aS !== bS ? aS - bS : a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' });
+      var as = (loggedId !== null && a.id === loggedId) ? 0 : 1;
+      var bs = (loggedId !== null && b.id === loggedId) ? 0 : 1;
+      return as !== bs ? as - bs : a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' });
     });
     var frag = document.createDocumentFragment();
     sorted.forEach(function(it) {
       if (loggedId !== null && it.id === loggedId) it.card.classList.add('border-2', 'border-emerald-400', 'shadow-md');
-      else it.card.classList.remove('border-emerald-400');
       frag.appendChild(it.card);
     });
     parent.appendChild(frag);
   }
-  window.__teimosoPostRenderFinancial = function(isReg) {
-    var finSec = document.getElementById('tab-financial'); if (!finSec) return;
-    syncFinancialMobileNavMode('financial');
+  window.__teimosoPostRenderFinancial = function(isRegAth) {
+    var finSec = document.getElementById('tab-financial');
+    if (!finSec) return;
     ensureFinancialSubNav(finSec);
     ensureFinancialSearchBar(finSec);
-    if (isReg) { lockFinancialDom(finSec); reorderFinancialCards(finSec); }
-    else { finSec.classList.remove('teimoso-fin-readonly'); }
+    if (isRegAth || isHistoricalSeasonView()) {
+      lockFinancialDom(finSec);
+      reorderFinancialCards(finSec);
+    } else {
+      finSec.classList.remove('teimoso-fin-readonly');
+    }
     applyFinancialSearchFilter();
     applyFinancialSubTabVisibility();
   };
+  var MOBILE_NAV_SHORT_LABELS = {
+    'PRESENCA': 'Pres.', 'NIVER': 'Níver', 'SORTEIO': 'Sorteio', 'FINANCEIRO': 'Financ.',
+    'RELATORIOS': 'Relat.', 'ARTILHARIA': 'Artilh.', 'PENDURADOS': 'Pendur.', 'REGRAS': 'Regras',
+    'FOTOS': 'Fotos', 'FESTA': 'Festa'
+  };
   function syncFinancialMobileNavMode(tabName) {
     var finBtn = document.getElementById('tabBtn-financial');
-    if (finBtn && finBtn.parentElement) finBtn.parentElement.classList.add('teimoso-main-nav');
+    var navEl = (finBtn && finBtn.parentElement) ? finBtn.parentElement : null;
+    if (navEl) navEl.classList.add('teimoso-main-nav');
     var finSec = document.getElementById('tab-financial');
     var isFin = (tabName === 'financial') || (tabName === undefined && finSec && !finSec.classList.contains('hidden'));
+    var isMobileCompact = Boolean(isFin && window.innerWidth <= 767);
     if (document.body) document.body.classList.toggle('teimoso-fin-tab-active', Boolean(isFin));
-    if (isFin && finBtn && window.innerWidth <= 767) {
+    if (navEl) {
+      var navBtns = navEl.querySelectorAll(':scope > button');
+      for (var i = 0; i < navBtns.length; i++) {
+        var b = navBtns[i];
+        var lblEl = b.lastElementChild;
+        if (!lblEl || lblEl.tagName === 'I') continue;
+        if (!lblEl.dataset.origNavLabel) lblEl.dataset.origNavLabel = String(lblEl.textContent || '').trim();
+        var origTxt = lblEl.dataset.origNavLabel;
+        if (isMobileCompact) {
+          var shortTxt = MOBILE_NAV_SHORT_LABELS[normStr(origTxt)];
+          lblEl.textContent = shortTxt || origTxt;
+        } else {
+          lblEl.textContent = origTxt;
+        }
+      }
+    }
+    if (isMobileCompact && finBtn) {
       setTimeout(function() {
         try { finBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) {}
       }, 60);
@@ -7987,18 +8019,18 @@ try {
       finSec.insertBefore(nav, finSec.firstChild);
     }
     var tabs = [
-      { id: 'mensalidades', icon: 'fa-wallet', label: 'Mensalidades & Multas' },
-      { id: 'caixa', icon: 'fa-vault', label: 'Controle de Caixa' },
-      { id: 'pagar', icon: 'fa-file-invoice-dollar', label: 'Contas a Pagar' },
-      { id: 'plano', icon: 'fa-sitemap', label: 'Plano de Contas' },
-      { id: 'gerencial', icon: 'fa-chart-pie', label: 'Relatório Gerencial' }
+      { id: 'mensalidades', icon: 'fa-wallet', label: 'Mensalidades & Multas', shortLabel: 'Mensal.' },
+      { id: 'caixa', icon: 'fa-vault', label: 'Controle de Caixa', shortLabel: 'Caixa' },
+      { id: 'pagar', icon: 'fa-file-invoice-dollar', label: 'Contas a Pagar', shortLabel: 'A Pagar' },
+      { id: 'plano', icon: 'fa-sitemap', label: 'Plano de Contas', shortLabel: 'Plano' },
+      { id: 'gerencial', icon: 'fa-chart-pie', label: 'Relatório Gerencial', shortLabel: 'Gerencial' }
     ];
     var yData = getYearCaixaData(getSelectedSeasonYearNum());
     var pendingCnt = yData.payables.filter(function(p) { return p && p.status !== 'PAGO'; }).length;
     nav.innerHTML = tabs.map(function(t) {
       var active = (activeFinSubTab === t.id);
       var badge = (t.id === 'pagar' && pendingCnt > 0) ? ' <span class="ml-1 px-1.5 py-0.5 rounded-full ' + (active ? 'bg-amber-400 text-slate-950' : 'bg-rose-100 text-rose-700') + ' text-[9px] font-black">' + pendingCnt + '</span>' : '';
-      return '<button type="button" onclick="switchTeimosoFinSubTab(\'' + t.id + '\')" class="flex-1 min-w-[130px] px-3 py-2.5 rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ' + (active ? 'bg-emerald-600 text-white shadow-md' : 'bg-slate-50 hover:bg-emerald-50 text-slate-700 border border-slate-200') + '"><i class="fa-solid ' + t.icon + '"></i><span>' + t.label + '</span>' + badge + '</button>';
+      return '<button type="button" onclick="switchTeimosoFinSubTab(\'' + t.id + '\')" class="flex-1 min-w-[130px] px-3 py-2.5 rounded-2xl text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ' + (active ? 'bg-emerald-600 text-white shadow-md' : 'bg-slate-50 hover:bg-emerald-50 text-slate-700 border border-slate-200') + '"><i class="fa-solid ' + t.icon + '"></i><span class="sm:hidden">' + t.shortLabel + '</span><span class="hidden sm:inline">' + t.label + '</span>' + badge + '</button>';
     }).join('');
     var box = document.getElementById('teimosoCaixaContainer');
     if (!box) {
@@ -8659,6 +8691,43 @@ try {
       }
     }
   }
+  window.__teimosoSyncSeasonModeUI = syncSeasonModeUI;
+
+  /* 3. MOTOR UNIFICADO DA ABA FESTA */
+  function getFamilyEntries() {
+    var list = [], aths = Array.isArray(window.athletes) ? window.athletes : [];
+    aths.forEach(function(a) {
+      if (!a || !a.family) return;
+      if (a.family.wife && a.family.wife.name && String(a.family.wife.name).trim()) {
+        var wn = String(a.family.wife.name).trim();
+        list.push({ key: a.id + '_wife_' + normStr(wn), name: wn, relation: 'Esposa', athleteId: a.id, athleteName: a.name || 'Atleta' });
+      }
+      if (Array.isArray(a.family.children)) {
+        a.family.children.forEach(function(c, i) {
+          if (c && c.name && String(c.name).trim()) {
+            var cn = String(c.name).trim();
+            list.push({ key: a.id + '_child_' + i + '_' + normStr(cn), name: cn, relation: 'Filho(a)', athleteId: a.id, athleteName: a.name || 'Atleta' });
+          }
+        });
+      }
+    });
+    return list;
+  }
+  function isMyFam(item) {
+    if (!window.currentUser || !item) return false;
+    if (window.currentUser.id && Number(item.athleteId) === Number(window.currentUser.id)) return true;
+    if (window.currentUser.name && normStr(item.athleteName) === normStr(window.currentUser.name)) return true;
+    return false;
+  }
+  function syncLoggedInStateAndPartyRedirect() {
+    var logged = Boolean(window.currentUser);
+    if (document.body) document.body.classList.toggle('teimoso-logged-in', logged);
+    if (!logged || !window.partyRaffleState || !window.partyRaffleState.enabled) return;
+    var sec = document.getElementById('tab-roulette');
+    if (sec && sec.classList.contains('hidden') && !window.isAdmin && typeof window.switchTab === 'function') {
+      window.switchTab('roulette');
+    }
+  }
   function renderPartyUnified() {
     upgradePartyStageDom();
     if (document.body) document.body.classList.toggle('teimoso-logged-in', Boolean(window.currentUser));
@@ -9068,6 +9137,7 @@ try {
   }, true);
 
   document.addEventListener('DOMContentLoaded', installUnifiedHooks);
+  window.addEventListener('resize', function() { syncFinancialMobileNavMode(); });
   window.addEventListener('load', function() { installUnifiedHooks(); syncFinancialMobileNavMode(); syncSeasonModeUI(); if (document.getElementById('tab-roulette') && !document.getElementById('tab-roulette').classList.contains('hidden')) renderPartyUnified(); if (document.getElementById('tab-reports') && !document.getElementById('tab-reports').classList.contains('hidden')) renderPartyThermometer(); });
   var tries = 0;
   var boot = setInterval(function() {
