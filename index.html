@@ -2711,6 +2711,8 @@
     
     
     
+    
+    
     window.__teimosoSanitizeFirestore = function(obj) {
       try {
         return JSON.parse(JSON.stringify(obj, function(k, v) { return (v === undefined || (typeof v === 'number' && !isFinite(v))) ? null : v; }));
@@ -6831,7 +6833,7 @@
           : Object.values(window.absenceFines[athleteId] || {});
         let finesText = '';
         athleteFines.forEach(fine => {
-          if (fine && !fine.paid && fine.date >= (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? '2026-11-01' : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01')) {
+          if (fine && !fine.paid && fine.date >= (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? '2026-11-01' : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01')) {
             const fineDate = new Date(fine.date + 'T00:00:00');
             let daysPassed = Math.floor((now - fineDate) / (1000 * 60 * 60 * 24));
             if (daysPassed < 0 || isNaN(daysPassed)) daysPassed = 0;
@@ -7739,6 +7741,21 @@ try {
   function fmtBRL(val) { return 'R$ ' + Number(val || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function todayIsoDate() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function fmtDateBr(iso) { if (!iso) return '--'; var p = String(iso).split('-'); return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : iso; }
+  function extractIsoDateFromSettled(raw) {
+    if (!raw) return '';
+    var s = String(raw).trim();
+    var mIso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (mIso) return mIso[1] + '-' + mIso[2] + '-' + mIso[3];
+    var mBr = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if (mBr) return mBr[3] + '-' + mBr[2] + '-' + mBr[1];
+    return '';
+  }
+  function isAdvanceEntryForYear(entry, yr) {
+    if (!entry) return false;
+    if (entry.isAdvancePayment) return true;
+    var eYr = parseInt(String(entry.date || '').slice(0, 4), 10);
+    return Boolean(!isNaN(eYr) && eYr < Number(yr));
+  }
   function isCaixaEditor() {
     if (isHistoricalSeasonView()) return false;
     if (isFinEditor()) return true;
@@ -7815,29 +7832,106 @@ try {
     var yData = getYearCaixaData(yr);
     var idx = yData.entries.findIndex(function(e) { return e && e.sourceKey === opts.sourceKey; });
     if (opts.paid) {
+      var payDate = opts.date || todayIsoDate();
+      var isAdv = Boolean(opts.isAdvancePayment || (parseInt(String(payDate).slice(0, 4), 10) < Number(yr)));
       var entryObj = {
         id: (idx !== -1 && yData.entries[idx].id) ? yData.entries[idx].id : ('cx_' + Date.now() + '_' + Math.floor(Math.random() * 9999)),
         sourceKey: opts.sourceKey,
-        date: opts.date || todayIsoDate(),
+        date: payDate,
         type: 'ENTRADA',
         subCode: opts.subCode || '09.001',
         description: opts.description || 'Recebimento Financeiro',
         amount: Math.max(0, Number(opts.amount) || 0),
         operator: opName,
         autoFromFinancial: true,
+        isAdvancePayment: isAdv,
+        competenceYear: Number(yr),
+        competenceMonth: opts.competenceMonth || '',
         createdAt: new Date().toISOString()
       };
       if (idx !== -1) yData.entries[idx] = entryObj;
       else yData.entries.unshift(entryObj);
       persistCaixaState();
-      if (typeof window.showToast === 'function') window.showToast('Lançado no Caixa: ' + entryObj.description + ' (' + fmtBRL(entryObj.amount) + ')', 'success');
+      if (!opts.silent && typeof window.showToast === 'function') window.showToast('Lançado no Caixa ' + yr + ': ' + entryObj.description + ' (' + fmtBRL(entryObj.amount) + ')', 'success');
     } else if (idx !== -1) {
       yData.entries.splice(idx, 1);
       persistCaixaState();
-      if (typeof window.showToast === 'function') window.showToast('Estorno automático removido do Caixa.', 'info');
+      if (!opts.silent && typeof window.showToast === 'function') window.showToast('Estorno automático removido do Caixa.', 'info');
     }
-    if (activeFinSubTab !== 'mensalidades') renderCaixaModule();
+    if (!opts.silent && activeFinSubTab !== 'mensalidades') renderCaixaModule();
   }
+  window.syncAllFinancialPaymentsToCaixa = function() {
+    if (!isCaixaEditor()) return;
+    var yr = getSelectedSeasonYearNum();
+    var yData = getYearCaixaData(yr);
+    var existingKeys = new Set((yData.entries || []).map(function(e) { return e && e.sourceKey; }).filter(Boolean));
+    var added = 0;
+    var athList = Array.isArray(window.athletes) ? window.athletes : [];
+    var fpMap = window.financialPayments || {};
+    athList.forEach(function(ath) {
+      if (!ath) return;
+      var athPay = fpMap[ath.id] || {};
+      MONTHS.forEach(function(mKey) {
+        var rec = athPay[mKey];
+        if (!rec || !rec.paid) return;
+        var amt = (Number(rec.amount) > 0) ? Number(rec.amount) : (Number(ath.monthlyFee) > 0 ? Number(ath.monthlyFee) : 0);
+        if (amt <= 0) return;
+        var sKey = 'fin_' + yr + '_' + ath.id + '_' + mKey;
+        if (existingKeys.has(sKey)) return;
+        var payDate = extractIsoDateFromSettled(rec.settledAt) || todayIsoDate();
+        var isAdv = parseInt(String(payDate).slice(0, 4), 10) < Number(yr);
+        yData.entries.unshift({
+          id: 'cx_sync_' + yr + '_' + ath.id + '_' + mKey + '_' + Date.now(),
+          sourceKey: sKey,
+          date: payDate,
+          type: 'ENTRADA',
+          subCode: '09.001',
+          description: (isAdv ? 'Antecipação Mensalidade ' : 'Mensalidade ') + mKey.toUpperCase() + '/' + yr + ' — ' + ath.name,
+          amount: amt,
+          operator: rec.settledBy || (window.currentUser && window.currentUser.name) || 'Admin',
+          autoFromFinancial: true,
+          isAdvancePayment: isAdv,
+          competenceYear: Number(yr),
+          competenceMonth: mKey.toUpperCase(),
+          createdAt: new Date().toISOString()
+        });
+        existingKeys.add(sKey);
+        added++;
+      });
+      var fines = (window.absenceFines && Array.isArray(window.absenceFines[ath.id])) ? window.absenceFines[ath.id] : [];
+      fines.forEach(function(fObj, fIdx) {
+        if (!fObj || !fObj.paid) return;
+        var fAmt = Number(fObj.paidAmount || fObj.totalAmount || fObj.amount || 30) || 30;
+        var fKey = 'fine_' + yr + '_' + ath.id + '_' + (fObj.date || fIdx);
+        if (existingKeys.has(fKey)) return;
+        var fDate = extractIsoDateFromSettled(fObj.paidAt || fObj.settledAt) || todayIsoDate();
+        var isAdvF = parseInt(String(fDate).slice(0, 4), 10) < Number(yr);
+        yData.entries.unshift({
+          id: 'cx_fsync_' + yr + '_' + ath.id + '_' + fIdx + '_' + Date.now(),
+          sourceKey: fKey,
+          date: fDate,
+          type: 'ENTRADA',
+          subCode: '09.002',
+          description: 'Multa Disciplinar (' + (fObj.date ? fmtDateBr(fObj.date) : 'Pelada') + ') — ' + ath.name,
+          amount: fAmt,
+          operator: fObj.paidBy || (window.currentUser && window.currentUser.name) || 'Admin',
+          autoFromFinancial: true,
+          isAdvancePayment: isAdvF,
+          competenceYear: Number(yr),
+          createdAt: new Date().toISOString()
+        });
+        existingKeys.add(fKey);
+        added++;
+      });
+    });
+    if (added > 0) {
+      persistCaixaState();
+      renderCaixaModule();
+      if (typeof window.showToast === 'function') window.showToast(added + ' baixa(s) de ' + yr + ' (incluindo antecipações) sincronizada(s) no Caixa!', 'success');
+    } else {
+      if (typeof window.showToast === 'function') window.showToast('Todas as baixas de ' + yr + ' já estão no Caixa!', 'info');
+    }
+  };
   function ensureFinancialSubNav(finSec) {
     if (!finSec) return;
     var nav = document.getElementById('teimosoFinSubNav');
@@ -7905,12 +7999,14 @@ try {
     var desc = String(document.getElementById('cxNewDesc')?.value || '').trim();
     var val = parseFloat(String(document.getElementById('cxNewVal')?.value || '0').replace(',', '.')) || 0;
     if (!desc || val <= 0) { if (typeof window.showToast === 'function') window.showToast('Informe descrição e valor maior que zero.', 'error'); return; }
-    var yData = getYearCaixaData(getSelectedSeasonYearNum());
+    var yr = getSelectedSeasonYearNum();
+    var yData = getYearCaixaData(yr);
+    var isAdvManual = parseInt(String(dt).slice(0, 4), 10) < Number(yr);
     yData.entries.unshift({
       id: 'cx_' + Date.now() + '_' + Math.floor(Math.random() * 9999),
       date: dt, type: tp, subCode: sub, description: desc, amount: val,
       operator: (window.currentUser && window.currentUser.name) || 'Admin',
-      autoFromFinancial: false, createdAt: new Date().toISOString()
+      autoFromFinancial: false, isAdvancePayment: isAdvManual, competenceYear: Number(yr), createdAt: new Date().toISOString()
     });
     persistCaixaState();
     renderCaixaModule();
@@ -8066,6 +8162,7 @@ try {
         '<div class="flex-1 min-w-[160px]"><label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Saldo Inicial do Exercício ' + yr + ' (R$)</label><input type="number" step="0.01" id="cxOpeningBalanceInput" value="' + Number(yData.openingBalance || 0) + '" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-black text-slate-800" /></div>' +
         '<div class="w-40"><label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Data Base</label><input type="date" id="cxOpeningDateInput" value="' + escHtml(yData.openingDate || (yr + '-01-01')) + '" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800" /></div>' +
         '<button type="button" onclick="saveTeimosoOpeningBalance()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black uppercase cursor-pointer shadow-sm"><i class="fa-solid fa-floppy-disk mr-1"></i> Salvar Saldo Inicial</button>' +
+        '<button type="button" onclick="syncAllFinancialPaymentsToCaixa()" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-black uppercase cursor-pointer shadow-sm" title="Importa baixas já quitadas no Financeiro (inclusive antecipações de dez/2026) sem duplicar"><i class="fa-solid fa-arrows-rotate mr-1"></i> Sincronizar Baixas ' + yr + '</button>' +
       '</div>') : '';
 
       var newEntryForm = canEdit ? ('<div class="bg-white border border-slate-200 rounded-3xl p-4 shadow-sm space-y-3">' +
@@ -8084,7 +8181,9 @@ try {
 
       var filteredEntries = entries.filter(function(e) {
         if (caixaFilterType !== 'all' && e.type !== caixaFilterType) return false;
-        if (caixaFilterMonth !== 'all' && String(e.date || '').slice(5, 7) !== caixaFilterMonth) return false;
+        var isAdvE = isAdvanceEntryForYear(e, yr);
+        if (caixaFilterMonth === 'ANT') { if (!isAdvE) return false; }
+        else if (caixaFilterMonth !== 'all') { if (isAdvE || String(e.date || '').slice(5, 7) !== caixaFilterMonth) return false; }
         if (caixaSearchText && normStr(e.description + ' ' + e.operator + ' ' + e.subCode).indexOf(normStr(caixaSearchText)) === -1) return false;
         return true;
       }).sort(function(a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
@@ -8092,11 +8191,12 @@ try {
       var rowsHtml = filteredEntries.length === 0 ? '<div class="text-center py-8 text-xs font-bold text-slate-400">Nenhum lançamento no caixa para os filtros selecionados.</div>' : filteredEntries.map(function(e) {
         var meta = findSubgroupMeta(e.subCode);
         var isIn = (e.type === 'ENTRADA');
+        var isAdvTag = isAdvanceEntryForYear(e, yr) ? ' <span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-300 text-[9px] font-black uppercase">ANTECIPAÇÃO</span>' : '';
         var autoTag = e.autoFromFinancial ? ' <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-black uppercase">AUTO • FINANCEIRO</span>' : (e.fromPayable ? ' <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-black uppercase">CONTA PAGA</span>' : '');
         var delBtn = canEdit ? '<button type="button" onclick="deleteTeimosoCaixaEntry(\'' + escHtml(e.id) + '\')" class="text-rose-400 hover:text-rose-600 px-1.5 cursor-pointer" title="Excluir"><i class="fa-solid fa-trash text-xs"></i></button>' : '';
         return '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl border ' + (isIn ? 'bg-emerald-50/40 border-emerald-200' : 'bg-rose-50/35 border-rose-200') + '">' +
           '<div class="min-w-0 flex-1">' +
-            '<div class="flex items-center gap-2 flex-wrap"><span class="text-[10px] font-black px-2 py-0.5 rounded-lg bg-slate-800 text-white">' + fmtDateBr(e.date) + '</span><span class="text-xs font-black text-slate-800">' + escHtml(e.description) + '</span>' + autoTag + '</div>' +
+            '<div class="flex items-center gap-2 flex-wrap"><span class="text-[10px] font-black px-2 py-0.5 rounded-lg bg-slate-800 text-white">' + fmtDateBr(e.date) + '</span><span class="text-xs font-black text-slate-800">' + escHtml(e.description) + '</span>' + isAdvTag + autoTag + '</div>' +
             '<div class="text-[10px] font-semibold text-slate-500 mt-0.5">' + escHtml(meta.group.code + ' – ' + meta.group.name + ' › ' + meta.sub.code + ' ' + meta.sub.name) + ' &bull; Por: <strong>' + escHtml(e.operator || 'Admin') + '</strong></div>' +
           '</div>' +
           '<div class="flex items-center justify-end gap-2.5 shrink-0"><span class="text-sm font-black ' + (isIn ? 'text-emerald-700' : 'text-rose-600') + '">' + (isIn ? '+ ' : '- ') + fmtBRL(e.amount) + '</span>' + delBtn + '</div>' +
@@ -8109,7 +8209,7 @@ try {
           '<div class="flex flex-wrap items-center gap-2">' +
             '<input type="search" value="' + escHtml(caixaSearchText) + '" oninput="setTeimosoCaixaFilter(\'search\',this.value)" placeholder="Buscar lançamento..." class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold w-40" />' +
             '<select onchange="setTeimosoCaixaFilter(\'type\',this.value)" class="bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold"><option value="all"' + (caixaFilterType==='all'?' selected':'') + '>Todos</option><option value="ENTRADA"' + (caixaFilterType==='ENTRADA'?' selected':'') + '>Entradas</option><option value="SAIDA"' + (caixaFilterType==='SAIDA'?' selected':'') + '>Saídas</option></select>' +
-            '<select onchange="setTeimosoCaixaFilter(\'month\',this.value)" class="bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold"><option value="all">Todos Meses</option>' + ['01','02','03','04','05','06','07','08','09','10','11','12'].map(function(m) { return '<option value="' + m + '"' + (caixaFilterMonth===m?' selected':'') + '>Mês ' + m + '</option>'; }).join('') + '</select>' +
+            '<select onchange="setTeimosoCaixaFilter(\'month\',this.value)" class="bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold"><option value="all">Todos Meses</option><option value="ANT"' + (caixaFilterMonth==='ANT'?' selected':'') + '>Antecipações (' + (Number(yr) - 1) + ')</option>' + ['01','02','03','04','05','06','07','08','09','10','11','12'].map(function(m) { return '<option value="' + m + '"' + (caixaFilterMonth===m?' selected':'') + '>Mês ' + m + '</option>'; }).join('') + '</select>' +
           '</div>' +
         '</div>' +
         '<div class="space-y-1.5 max-h-[460px] overflow-y-auto pr-1">' + rowsHtml + '</div>' +
@@ -8188,15 +8288,21 @@ try {
       box.innerHTML = addGroupHtml + '<div class="grid grid-cols-1 lg:grid-cols-2 gap-3">' + groupsHtml + '</div>';
     } else {
       var groupsG = getCaixaState().chartOfAccounts;
-      var spentByGroup = {}, totalOpExp = 0, totalRev = 0, totalInvIn = 0, totalInvOut = 0;
+      var spentByGroup = {}, totalOpExp = 0, totalRev = 0, totalAdvanceRev = 0, totalInvIn = 0, totalInvOut = 0;
       var monthlyIn = {}, monthlyOut = {};
+      var advIn = 0, advOut = 0;
       entries.forEach(function(e) {
+        var isAdvE = isAdvanceEntryForYear(e, yr);
         var m = String(e.date || '').slice(5, 7);
         var v = Number(e.amount) || 0;
         var meta = findSubgroupMeta(e.subCode);
-        if (e.type === 'ENTRADA') monthlyIn[m] = (monthlyIn[m] || 0) + v; else monthlyOut[m] = (monthlyOut[m] || 0) + v;
+        if (isAdvE) {
+          if (e.type === 'ENTRADA') advIn += v; else advOut += v;
+        } else {
+          if (e.type === 'ENTRADA') monthlyIn[m] = (monthlyIn[m] || 0) + v; else monthlyOut[m] = (monthlyOut[m] || 0) + v;
+        }
         if (meta.group.kind === 'DESPESA' && e.type === 'SAIDA') { spentByGroup[meta.group.code] = (spentByGroup[meta.group.code] || 0) + v; totalOpExp += v; }
-        else if (meta.group.kind === 'RECEITA') totalRev += v;
+        else if (meta.group.kind === 'RECEITA') { totalRev += v; if (isAdvE) totalAdvanceRev += v; }
         else if (meta.group.kind === 'INVESTIMENTO') { if (e.type === 'SAIDA') totalInvOut += v; else totalInvIn += v; }
       });
       var expRows = groupsG.filter(function(g) { return g.kind === 'DESPESA'; }).map(function(g) {
@@ -8210,7 +8316,8 @@ try {
         '</div>';
       }).join('');
       var mNames = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-      var mRows = mNames.map(function(mn, i) {
+      var advCardHtml = (advIn > 0 || advOut > 0) ? ('<div class="bg-sky-50 border-2 border-sky-300 rounded-2xl p-2.5 text-center"><div class="text-[10px] font-black uppercase text-sky-700">Antec. (' + (Number(yr) - 1) + ')</div><div class="text-[11px] font-bold text-emerald-700 mt-1">+' + fmtBRL(advIn) + '</div><div class="text-[11px] font-bold text-rose-600">-' + fmtBRL(advOut) + '</div><div class="text-[10px] font-black mt-1 pt-1 border-t border-sky-200 text-sky-800">' + fmtBRL(advIn - advOut) + '</div></div>') : '';
+      var mRows = advCardHtml + mNames.map(function(mn, i) {
         var mk = String(i + 1).padStart(2, '0');
         var mi = monthlyIn[mk] || 0, mo = monthlyOut[mk] || 0, res = mi - mo;
         return '<div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 text-center"><div class="text-[10px] font-black uppercase text-slate-500">' + mn + '/' + yr + '</div><div class="text-[11px] font-bold text-emerald-700 mt-1">+' + fmtBRL(mi) + '</div><div class="text-[11px] font-bold text-rose-600">-' + fmtBRL(mo) + '</div><div class="text-[10px] font-black mt-1 pt-1 border-t border-slate-200 ' + (res >= 0 ? 'text-emerald-800' : 'text-rose-700') + '">' + fmtBRL(res) + '</div></div>';
@@ -8218,7 +8325,7 @@ try {
       box.innerHTML = kpiBar + '<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">' +
         '<div class="lg:col-span-2 bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-3"><h4 class="text-xs font-black uppercase text-slate-800"><i class="fa-solid fa-chart-bar text-emerald-600 mr-1.5"></i> Despesas Operacionais por Grupo (Total: ' + fmtBRL(totalOpExp) + ')</h4>' + expRows + '</div>' +
         '<div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-3"><h4 class="text-xs font-black uppercase text-slate-800"><i class="fa-solid fa-piggy-bank text-sky-600 mr-1.5"></i> Receitas & Investimentos (Fora das Despesas)</h4>' +
-          '<div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-[10px] font-black uppercase text-emerald-700">Total Receitas (09)</div><div class="text-lg font-black text-emerald-800">' + fmtBRL(totalRev) + '</div></div>' +
+          '<div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-[10px] font-black uppercase text-emerald-700">Total Receitas ' + yr + ' (09)</div><div class="text-lg font-black text-emerald-800">' + fmtBRL(totalRev) + '</div>' + (totalAdvanceRev > 0 ? '<div class="text-[10px] font-bold text-sky-700 mt-0.5">Inclui ' + fmtBRL(totalAdvanceRev) + ' em antecipações de ' + (Number(yr) - 1) + '</div>' : '') + '</div>' +
           '<div class="p-3 rounded-2xl bg-sky-50 border border-sky-200"><div class="text-[10px] font-black uppercase text-sky-700">Aplicações CDB / Porquinho (10.001)</div><div class="text-lg font-black text-sky-800">' + fmtBRL(totalInvOut) + '</div></div>' +
           '<div class="p-3 rounded-2xl bg-indigo-50 border border-indigo-200"><div class="text-[10px] font-black uppercase text-indigo-700">Resgates de Aplicações (10.002)</div><div class="text-lg font-black text-indigo-800">' + fmtBRL(totalInvIn) + '</div></div>' +
         '</div>' +
@@ -8810,10 +8917,13 @@ try {
               var ath = Array.isArray(window.athletes) ? window.athletes.find(function(a) { return Number(a.id) === Number(athId); }) : null;
               var yr = getSelectedSeasonYearNum();
               var amt = (afterObj && Number(afterObj.amount) > 0) ? Number(afterObj.amount) : (ath && Number(ath.monthlyFee) > 0 ? Number(ath.monthlyFee) : 110);
+              var payDate = extractIsoDateFromSettled(afterObj && afterObj.settledAt) || todayIsoDate();
+              var isAdv = parseInt(String(payDate).slice(0, 4), 10) < Number(yr);
               syncFinancialAutoEntryToCaixa({
                 sourceKey: 'fin_' + yr + '_' + athId + '_' + String(mKey || '').toLowerCase(),
                 year: yr, paid: afterPaid, amount: amt, subCode: '09.001',
-                description: 'Mensalidade ' + String(mKey || '').toUpperCase() + '/' + yr + ' — ' + (ath ? ath.name : ('Atleta #' + athId))
+                date: payDate, isAdvancePayment: isAdv, competenceMonth: String(mKey || '').toUpperCase(),
+                description: (isAdv ? 'Antecipação Mensalidade ' : 'Mensalidade ') + String(mKey || '').toUpperCase() + '/' + yr + ' — ' + (ath ? ath.name : ('Atleta #' + athId))
               });
             }
           } catch (eCx) {}
