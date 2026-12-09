@@ -2717,6 +2717,8 @@
     
     
     
+    
+    
     window.__teimosoSanitizeFirestore = function(obj) {
       try {
         return JSON.parse(JSON.stringify(obj, function(k, v) { return (v === undefined || (typeof v === 'number' && !isFinite(v))) ? null : v; }));
@@ -6837,7 +6839,7 @@
           : Object.values(window.absenceFines[athleteId] || {});
         let finesText = '';
         athleteFines.forEach(fine => {
-          if (fine && !fine.paid && fine.date >= (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? '2026-11-01' : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01')) {
+          if (fine && !fine.paid && fine.date >= (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? '2026-11-01' : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01')) {
             const fineDate = new Date(fine.date + 'T00:00:00');
             let daysPassed = Math.floor((now - fineDate) / (1000 * 60 * 60 * 24));
             if (daysPassed < 0 || isNaN(daysPassed)) daysPassed = 0;
@@ -7103,36 +7105,16 @@
   #tab-financial.teimoso-fin-readonly select:not([id*='filter']):not([id*='Filter']),
   #tab-financial.teimoso-fin-readonly textarea { pointer-events: none !important; opacity: 0.85; }
   #tab-financial.teimoso-fin-readonly .teimoso-fin-admin-only-hidden { display: none !important; }
-  /* Menu Mobile Compacto (Pílulas em 1 linha) EXCLUSIVO para a aba FINANCEIRO */
+  /* Submenu Mobile Compacto (Pílulas em 1 linha) EXCLUSIVO dos botões internos da aba FINANCEIRO */
   @media (max-width: 767px) {
-    body.teimoso-fin-tab-active .teimoso-main-nav {
-      display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important;
-      gap: 6px !important; padding: 4px 2px !important; -webkit-overflow-scrolling: touch; scrollbar-width: none;
-    }
-    body.teimoso-fin-tab-active .teimoso-main-nav::-webkit-scrollbar { display: none; }
-    body.teimoso-fin-tab-active .teimoso-main-nav > button {
-      flex: 0 0 auto !important; width: auto !important; max-width: none !important; min-width: 0 !important; min-height: 0 !important;
-      display: inline-flex !important; flex-direction: row !important; align-items: center !important; justify-content: center !important;
-      gap: 5px !important; padding: 5px 10px !important; border-radius: 9999px !important; white-space: nowrap !important;
-    }
-    body.teimoso-fin-tab-active .teimoso-main-nav > button > div:first-child,
-    body.teimoso-fin-tab-active .teimoso-main-nav > button > span:first-child:not(:last-child) {
-      flex: 0 0 auto !important; width: 20px !important; height: 20px !important; min-width: 20px !important; margin: 0 !important;
-      display: inline-flex !important; align-items: center !important; justify-content: center !important; font-size: 10px !important;
-    }
-    body.teimoso-fin-tab-active .teimoso-main-nav > button > :last-child:not(:first-child) {
-      flex: 0 0 auto !important; width: auto !important; height: auto !important; min-width: 0 !important; max-width: none !important;
-      margin: 0 !important; padding: 0 !important; font-size: 10px !important; line-height: 1.1 !important; white-space: nowrap !important;
-    }
-    body.teimoso-fin-tab-active .teimoso-main-nav > button i { font-size: 10px !important; margin: 0 !important; }
     #teimosoFinSubNav {
       display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important;
-      gap: 5px !important; padding: 5px !important; border-radius: 1rem !important; margin-bottom: 0.75rem !important;
+      gap: 6px !important; padding: 6px !important; border-radius: 1rem !important; margin-bottom: 0.75rem !important;
       -webkit-overflow-scrolling: touch; scrollbar-width: none;
     }
     #teimosoFinSubNav::-webkit-scrollbar { display: none; }
     #teimosoFinSubNav > button {
-      flex: 0 0 auto !important; width: auto !important; min-width: auto !important; padding: 6px 10px !important;
+      flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; padding: 7px 11px !important;
       border-radius: 9999px !important; font-size: 10px !important; white-space: nowrap !important;
     }
   }
@@ -7643,41 +7625,6 @@ try {
     applyFinancialSearchFilter();
     applyFinancialSubTabVisibility();
   };
-  var MOBILE_NAV_SHORT_LABELS = {
-    'PRESENCA': 'Pres.', 'NIVER': 'Níver', 'SORTEIO': 'Sorteio', 'FINANCEIRO': 'Financ.',
-    'RELATORIOS': 'Relat.', 'ARTILHARIA': 'Artilh.', 'PENDURADOS': 'Pendur.', 'REGRAS': 'Regras',
-    'FOTOS': 'Fotos', 'FESTA': 'Festa'
-  };
-  function syncFinancialMobileNavMode(tabName) {
-    var finBtn = document.getElementById('tabBtn-financial');
-    var navEl = (finBtn && finBtn.parentElement) ? finBtn.parentElement : null;
-    if (navEl) navEl.classList.add('teimoso-main-nav');
-    var finSec = document.getElementById('tab-financial');
-    var isFin = (tabName === 'financial') || (tabName === undefined && finSec && !finSec.classList.contains('hidden'));
-    var isMobileCompact = Boolean(isFin && window.innerWidth <= 767);
-    if (document.body) document.body.classList.toggle('teimoso-fin-tab-active', Boolean(isFin));
-    if (navEl) {
-      var navBtns = navEl.querySelectorAll(':scope > button');
-      for (var i = 0; i < navBtns.length; i++) {
-        var b = navBtns[i];
-        var lblEl = b.lastElementChild;
-        if (!lblEl || lblEl.tagName === 'I') continue;
-        if (!lblEl.dataset.origNavLabel) lblEl.dataset.origNavLabel = String(lblEl.textContent || '').trim();
-        var origTxt = lblEl.dataset.origNavLabel;
-        if (isMobileCompact) {
-          var shortTxt = MOBILE_NAV_SHORT_LABELS[normStr(origTxt)];
-          lblEl.textContent = shortTxt || origTxt;
-        } else {
-          lblEl.textContent = origTxt;
-        }
-      }
-    }
-    if (isMobileCompact && finBtn) {
-      setTimeout(function() {
-        try { finBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) {}
-      }, 60);
-    }
-  }
 
   /* 2.4. CONTROLE DE CAIXA, CONTAS A PAGAR, PLANO DE CONTAS (2 NÍVEIS) E RELATÓRIO GERENCIAL */
   var activeFinSubTab = 'mensalidades';
@@ -8936,10 +8883,7 @@ try {
       var origLogout = window.logout;
       window.logout = function() {
         var r = origLogout.apply(this, arguments);
-        if (document.body) {
-          document.body.classList.remove('teimoso-logged-in');
-          document.body.classList.remove('teimoso-fin-tab-active');
-        }
+        if (document.body) document.body.classList.remove('teimoso-logged-in');
         return r;
       };
       window.logout.__v2Hook = true;
@@ -9013,7 +8957,6 @@ try {
         bindPartyUnifiedFunctions();
         var r = origSw.apply(this, arguments);
         if (document.body) document.body.classList.toggle('teimoso-logged-in', Boolean(window.currentUser));
-        syncFinancialMobileNavMode(tab);
         syncSeasonModeUI();
         if (tab === 'roulette') renderPartyUnified();
         if (tab === 'reports') renderPartyThermometer();
@@ -9137,8 +9080,7 @@ try {
   }, true);
 
   document.addEventListener('DOMContentLoaded', installUnifiedHooks);
-  window.addEventListener('resize', function() { syncFinancialMobileNavMode(); });
-  window.addEventListener('load', function() { installUnifiedHooks(); syncFinancialMobileNavMode(); syncSeasonModeUI(); if (document.getElementById('tab-roulette') && !document.getElementById('tab-roulette').classList.contains('hidden')) renderPartyUnified(); if (document.getElementById('tab-reports') && !document.getElementById('tab-reports').classList.contains('hidden')) renderPartyThermometer(); });
+  window.addEventListener('load', function() { installUnifiedHooks(); syncSeasonModeUI(); if (document.getElementById('tab-roulette') && !document.getElementById('tab-roulette').classList.contains('hidden')) renderPartyUnified(); if (document.getElementById('tab-reports') && !document.getElementById('tab-reports').classList.contains('hidden')) renderPartyThermometer(); });
   var tries = 0;
   var boot = setInterval(function() {
     tries++; installUnifiedHooks();
