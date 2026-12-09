@@ -2721,6 +2721,8 @@
     
     
     
+    
+    
     window.__teimosoSanitizeFirestore = function(obj) {
       try {
         return JSON.parse(JSON.stringify(obj, function(k, v) { return (v === undefined || (typeof v === 'number' && !isFinite(v))) ? null : v; }));
@@ -6841,7 +6843,7 @@
           : Object.values(window.absenceFines[athleteId] || {});
         let finesText = '';
         athleteFines.forEach(fine => {
-          if (fine && !fine.paid && fine.date >= (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? '2026-11-01' : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01')) {
+          if (fine && !fine.paid && fine.date >= (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? (window.getSelectedYearInt() === 2026 ? '2026-11-01' : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01') : window.getSelectedYearInt() + '-01-01')) {
             const fineDate = new Date(fine.date + 'T00:00:00');
             let daysPassed = Math.floor((now - fineDate) / (1000 * 60 * 60 * 24));
             if (daysPassed < 0 || isNaN(daysPassed)) daysPassed = 0;
@@ -7527,6 +7529,16 @@ try {
     'tabBtn-financial': 'Financ.', 'tabBtn-reports': 'Relat.', 'tabBtn-stats': 'Artilh.',
     'tabBtn-consecutive': 'Pendur.', 'tabBtn-rules': 'Regras', 'tabBtn-photos': 'Fotos', 'tabBtn-roulette': 'Festa'
   };
+  function findBtnTitleTextNode(btn) {
+    if (!btn || !document.createTreeWalker) return null;
+    var walker = document.createTreeWalker(btn, NodeFilter.SHOW_TEXT, null, false);
+    var node;
+    while ((node = walker.nextNode())) {
+      if (node.parentElement && node.parentElement.closest && node.parentElement.closest('i, svg')) continue;
+      if (String(node.nodeValue || '').trim().length > 0) return node;
+    }
+    return null;
+  }
   function syncMobileFinancialNavMode(activeTabName) {
     var finSec = document.getElementById('tab-financial');
     var isFin = (activeTabName === 'financial') || Boolean(activeTabName === undefined && finSec && !finSec.classList.contains('hidden'));
@@ -7536,10 +7548,10 @@ try {
     var navBtns = document.querySelectorAll('header nav button[id^="tabBtn-"]');
     for (var i = 0; i < navBtns.length; i++) {
       var btn = navBtns[i];
-      var labelEl = btn.querySelector('span:last-of-type') || btn.lastElementChild;
-      if (!labelEl || labelEl.tagName === 'I') continue;
-      if (!labelEl.dataset.teimosoOrigLabel) labelEl.dataset.teimosoOrigLabel = String(labelEl.textContent || '').trim();
-      labelEl.textContent = (shouldAbbr && FIN_MOBILE_NAV_ABBR[btn.id]) ? FIN_MOBILE_NAV_ABBR[btn.id] : labelEl.dataset.teimosoOrigLabel;
+      var titleNode = findBtnTitleTextNode(btn);
+      if (!titleNode) continue;
+      if (!btn.dataset.teimosoOrigTitle) btn.dataset.teimosoOrigTitle = String(titleNode.nodeValue || '').trim();
+      titleNode.nodeValue = (shouldAbbr && FIN_MOBILE_NAV_ABBR[btn.id]) ? FIN_MOBILE_NAV_ABBR[btn.id] : btn.dataset.teimosoOrigTitle;
     }
     if (shouldAbbr) {
       var finBtn = document.getElementById('tabBtn-financial');
